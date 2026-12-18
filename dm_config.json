@@ -1,0 +1,53 @@
+{
+  "excel_path": "C:\\Users\\R321447\\OneDrive - PPG Industries, Inc\\Desktop\\MyLab\\CALM_Defect_Status_Dashboard\\All Defects.xlsx",
+  "port": 8767,
+  "report_weekdays": [
+    1,
+    4
+  ],
+  "calm_url_template": "https://ppg-industries-inc-cloudalm.eu10.alm.cloud.sap/launchpad#ptmDefect-management?sap-ui-app-id-hint=com.sap.calm.imp.ptm.defects.ui&/taskDetail/{id}",
+  "email": {
+    "sender_name": "PMO",
+    "default_cc": "lleon@ppg.com"
+  },
+  "dm_scopes": [
+    "MOCK1",
+    "MOCK2"
+  ],
+  "default_view": "SIT2",
+  "forecast_window_days": 28,
+  "views": {
+    "DM": {
+      "label": "Data Migration",
+      "milestone_label": "Dress Rehearsal",
+      "milestone_date": "2027-01-11",
+      "aging_days": 7,
+      "subject_prefix": "[Data Migration Defect Reminder]"
+    },
+    "SIT2": {
+      "label": "SIT2",
+      "milestone_label": "SIT2 Exit",
+      "milestone_date": "2027-01-22",
+      "aging_days": 7,
+      "subject_prefix": "[SIT2 Defect Reminder]"
+    },
+    "BLANK": {
+      "label": "Scope blank",
+      "milestone_label": "",
+      "milestone_date": "",
+      "aging_days": 7,
+      "subject_prefix": "[CALM Defect Correction]"
+    }
+  },
+  "sit2_workstream_order": [
+    "OTC",
+    "PTP",
+    "FTP",
+    "STM",
+    "RTR",
+    "EHS",
+    "PLM",
+    "TECH",
+    "DATA"
+  ]
+}

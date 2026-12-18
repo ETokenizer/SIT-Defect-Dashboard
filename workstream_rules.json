@@ -1,0 +1,42 @@
+{
+  "_readme": "Ordered rules used to derive Workstream for Data Migration defects. CALM 'Scope' holds the mock cycle (MOCK1/MOCK2), so Workstream is derived from Title prefix, Tags, Team and Title keywords - in that order. First match wins. Edit freely (re-read on each refresh). Manual overrides set in the dashboard always win.",
+  "workstreams": ["OTC", "PTP", "FTP", "STM", "RTR", "EHS/PLM", "MDM", "TECH"],
+  "fallback": "CROSSSTREAM/OTHERS",
+  "title_tokens": {
+    "OTC": "OTC", "O2C": "OTC", "PTP": "PTP", "FTP": "FTP", "STM": "STM", "SCH": "STM",
+    "RTR": "RTR", "EHS": "EHS/PLM", "PLM": "EHS/PLM", "MDM": "MDM", "TECH": "TECH"
+  },
+  "object_code_prefix": {
+    "_note": "Data object codes in titles, e.g. MC2_P0202 (Vendor) -> PTP. Matched on first 3 characters.",
+    "P02": "PTP", "P03": "OTC", "P06": "PTP", "P07": "STM"
+  },
+  "tags": [
+    ["OTC", "OTC"], ["O2C", "OTC"], ["FTP", "FTP"], ["PTP", "PTP"], ["STM", "STM"],
+    ["ePro", "PTP"], ["PIR", "PTP"], ["Stock migration", "PTP"],
+    ["RTR", "RTR"], ["EHS", "EHS/PLM"], ["PLM", "EHS/PLM"],
+    ["MARA", "MDM"], ["MARC", "MDM"], ["UoM", "MDM"], ["Data: CBT", "MDM"]
+  ],
+  "team": [
+    ["PHASE2_OTC", "OTC"], ["PHASE2_PTP", "PTP"], ["PHASE2_FTP", "FTP"], ["PHASE2_STM", "STM"],
+    ["PHASE2_RTR", "RTR"], ["PHASE2_EHS", "EHS/PLM"], ["PHASE2_PLM", "EHS/PLM"], ["PHASE2_TECH", "TECH"]
+  ],
+  "title_keywords": [
+    ["LFA1", "PTP"], ["LFB1", "PTP"],
+    ["Vendor", "PTP"], ["Supplier", "PTP"], ["ePRO", "PTP"], ["Purchas", "PTP"], ["Open PO", "PTP"],
+    ["STO", "PTP"], ["PIR", "PTP"], ["Info Record", "PTP"], ["Consignment", "PTP"],
+    ["Customer", "OTC"], ["Sales", "OTC"],
+    ["Recipe", "STM"], ["BOM", "STM"], ["Batch", "STM"], ["Work center", "STM"], ["Inspection", "STM"],
+    ["Production Version", "STM"], ["PVs", "STM"],
+    ["MRP", "FTP"], ["GL ", "RTR"], ["G/L", "RTR"], ["Profit center", "RTR"], ["Costing", "RTR"], ["Tax", "RTR"], ["SUBS", "RTR"],
+    ["Material Master", "MDM"], ["MARA", "MDM"], ["MARC", "MDM"], ["MVKE", "MDM"], ["UoM", "MDM"], ["Material", "MDM"]
+  ],
+  "closed_statuses": ["Resolved", "Closed", "Confirmed", "Withdrawn", "Cancelled", "Canceled", "Rejected", "Not a Defect", "Duplicate", "Completed", "Done", "Obsolete"],
+  "rag": {
+    "_note": "Project-health signal per workstream (not a personal assessment).",
+    "red_if_very_high_at_least": 1,
+    "red_if_high_at_least": 5,
+    "amber_if_high_at_least": 1,
+    "amber_if_total_at_least": 10
+  },
+  "stale_days": 7
+}

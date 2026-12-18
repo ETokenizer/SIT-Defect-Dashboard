@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CALM Defect Status Dashboard</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --navy:#0B2D5B; --blue:#0079C1; --cyan:#00A3E0; --sky:#E6F4FB; --sky2:#CFE9F6;
+  --red:#E4002B; --amber:#F5A800; --green:#2BA84A; --purple:#6D3FA0;
+  --bg:#F3F6FA; --card:#FFFFFF; --fg:#1B2433; --muted:#5D6B7E; --line:#DCE3EC;
+  --vh:#B0001E; --hi:#E4002B; --me:#F5A800; --lo:#2BA84A; --ns:#8A94A6; --selbg:#FFF6D6;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0F1722; --card:#172232; --fg:#E7EDF5; --muted:#9AA8BA; --line:#2A3A50; --sky:#16324A; --sky2:#1D4262; --selbg:#3A3315; }
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--fg);font-size:13px}
+button,select,input,textarea{font:inherit}
+a{color:var(--blue)}
+.hdr{background:linear-gradient(90deg,var(--navy),var(--blue) 70%,var(--cyan));color:#fff;padding:14px 22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.hdr h1{margin:0;font-size:21px;font-weight:700;letter-spacing:.2px}
+.hdr .ver{font-size:11px;background:rgba(255,255,255,.2);border-radius:10px;padding:1px 8px;margin-left:8px;vertical-align:middle;font-weight:600}
+.hdr .sub{opacity:.85;font-size:12px;margin-top:2px}
+.hdr .actions{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;border-radius:6px;padding:7px 12px;cursor:pointer}
+.btn:hover{background:rgba(255,255,255,.25)}
+.btn:focus-visible,.btn2:focus-visible,select:focus-visible,input:focus-visible,th:focus-visible,tr:focus-visible,.lnk:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.btn2{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;padding:6px 11px;cursor:pointer}
+.btn2.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn2.danger{color:var(--red)}
+.btn2:disabled{opacity:.45;cursor:not-allowed}
+.wrap{padding:16px 22px 10px;max-width:1700px;margin:0 auto}
+.strip{display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:8px;padding:10px 14px;margin-bottom:14px}
+.strip .lbl{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.strip .val{font-weight:700;font-size:15px}
+.strip .src{margin-left:auto;font-size:12px;color:var(--muted);max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.banner{border-radius:8px;padding:9px 14px;margin-bottom:12px;font-size:12.5px}
+.banner.info{background:var(--sky);border:1px solid var(--sky2)}
+.banner.err{background:#FDE7EA;color:#8A0018;border:1px solid #F6B8C2}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 13px;position:relative;overflow:hidden}
+.kpi .t{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.kpi .n{font-size:27px;font-weight:700;margin-top:3px;line-height:1.1}
+.kpi .d{font-size:11.5px;color:var(--muted);margin-top:2px;min-height:15px}
+.kpi .bar{position:absolute;left:0;top:0;bottom:0;width:4px}
+.kpi svg{position:absolute;right:10px;top:10px}
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+@media (max-width:1100px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.card h2{font-size:14px;margin:0 0 8px;color:var(--navy);display:flex;align-items:center;gap:8px;justify-content:space-between}
+@media (prefers-color-scheme: dark){.card h2{color:#9FD3F2}}
+.card h2 small{font-weight:400;color:var(--muted);font-size:11.5px}
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+.matrix th{background:var(--navy);color:#fff;font-size:11px;text-transform:uppercase;padding:6px 7px;text-align:right;white-space:normal;line-height:1.2;vertical-align:bottom}
+.matrix th:first-child{text-align:left}
+.matrix td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.matrix td:first-child{text-align:left;font-weight:700}
+.matrix tbody tr:nth-child(odd){background:var(--sky)}
+.matrix tbody tr{cursor:pointer}
+.matrix tbody tr:hover{outline:2px solid var(--cyan);outline-offset:-2px}
+.matrix tbody tr.sel{outline:2px solid var(--blue);outline-offset:-2px}
+.agedBtn{background:none;border:0;padding:0 2px;font:inherit;font-weight:700;color:var(--amber);cursor:pointer;text-decoration:underline dotted}
+.agedBtn:hover,.agedBtn:focus-visible{text-decoration:underline;outline:2px solid var(--cyan);outline-offset:1px}
+.agedBtn.on{background:var(--amber);color:#fff;border-radius:4px;text-decoration:none}
+.kpi.clk{cursor:pointer}.kpi.clk:hover,.kpi.clk:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px}
+.kpi.clk.on{outline:2px solid var(--amber);outline-offset:-2px}
+.matrix tfoot td{font-weight:700;border-top:2px solid var(--navy);padding:7px 8px;text-align:right}
+.matrix tfoot td:first-child{text-align:left}
+.zero{color:var(--line)}
+.rag{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:middle}
+.up{color:var(--red);font-weight:600}.down{color:var(--green);font-weight:600}
+.pill{display:inline-block;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:600;color:#fff;white-space:nowrap}
+.p-VeryHigh{background:var(--vh)}.p-High{background:var(--hi)}.p-Medium{background:var(--me);color:#3B2A00}.p-Low{background:var(--lo)}.p-NotSet{background:var(--ns)}
+.legend{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
+details.fold{margin-top:6px}
+details.fold summary{cursor:pointer;color:var(--blue);font-size:12px}
+.attn{max-height:330px;overflow:auto}
+.attn .it{display:flex;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.attn .it:hover{background:var(--sky)}
+.attn .it .tt{flex:1;min-width:0}
+.attn .it .tt div:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.attn .meta{font-size:11px;color:var(--muted)}
+.age{font-weight:700;min-width:40px;text-align:right}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px}
+@media (max-width:1100px){.three{grid-template-columns:1fr}}
+.hbar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:12px}
+.hbar .k{width:120px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar .b{flex:1;height:14px;background:var(--sky);border-radius:3px;overflow:hidden;display:flex}
+.hbar .b span{height:100%}
+.hbar .v{width:34px;text-align:right;font-weight:600}
+.hbar.clk{cursor:pointer;border-radius:4px;padding:1px 3px;margin:4px -3px}
+.hbar.clk:hover,.hbar.clk:focus-visible{outline:2px solid var(--cyan);outline-offset:0}
+.hbar.clk.on{outline:2px solid var(--blue);background:var(--sky)}.hbar.clk.on .k{font-weight:700}
+.pbtn{border:2px solid transparent;cursor:pointer;font:inherit;font-size:11px;font-weight:600}
+.pbtn:hover,.pbtn:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+.pbtn.on{border-color:var(--fg);box-shadow:0 0 0 2px var(--card) inset}
+.chg{max-height:220px;overflow:auto;font-size:12px}
+.chg div{padding:3px 0;border-bottom:1px dashed var(--line)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.toolbar input[type=search]{border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-width:220px;background:var(--card);color:var(--fg)}
+.toolbar select{border:1px solid var(--line);border-radius:6px;padding:6px;background:var(--card);color:var(--fg)}
+.selbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--selbg);border:1px solid var(--amber);border-radius:8px;padding:6px 10px;margin-bottom:8px}
+.selbar .hint{font-size:11.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;min-height:4px;align-items:center}
+.chip{background:var(--sky2);border-radius:12px;padding:2px 9px;font-size:11.5px;display:inline-flex;gap:6px;align-items:center}
+.chip button{border:0;background:none;cursor:pointer;color:var(--fg);padding:0}
+.det th{background:var(--sky);text-align:left;padding:6px 7px;font-size:11.5px;position:sticky;top:0;cursor:pointer;white-space:nowrap;border-bottom:2px solid var(--blue);z-index:1}
+.det th .flt{display:block;margin-top:4px}
+.det th select{width:100%;font-size:11px;padding:2px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--fg)}
+.det td{padding:5px 7px;border-bottom:1px solid var(--line);vertical-align:top}
+.det td.ttl{max-width:420px}
+.det td.cb,.det th.cb{width:30px;text-align:center;cursor:default}
+.det tbody tr.row{cursor:pointer}
+.det tbody tr.row:hover{background:var(--sky)}
+.det tbody tr.row.picked{background:var(--selbg)}
+.det tr.grp td{background:var(--navy);color:#fff;font-weight:700;font-size:13.5px;padding:7px 9px;cursor:pointer}
+.det tr.grp td .gm{font-weight:400;font-size:11.5px;opacity:.85;margin-left:10px}
+.det tr.grp.g-VeryHigh td{background:var(--vh)}.det tr.grp.g-High td{background:var(--hi)}.det tr.grp.g-Medium td{background:#B57A00}.det tr.grp.g-Low td{background:#1E7A36}
+.lnk{background:none;border:0;padding:0;color:var(--blue);text-decoration:underline dotted;cursor:pointer;text-align:left}
+.detbox{max-height:640px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.muted{color:var(--muted)}
+.src-tag{font-size:10.5px;color:var(--muted)}
+.foot{text-align:center;color:var(--muted);font-size:12px;padding:16px 0 22px}
+.foot b{color:var(--blue)}
+.modal-bg{position:fixed;inset:0;background:rgba(8,20,40,.5);display:none;align-items:flex-start;justify-content:center;padding:30px 12px;z-index:50;overflow:auto}
+.modal-bg.show{display:flex}
+.modal{background:var(--card);color:var(--fg);border-radius:10px;max-width:760px;width:100%;padding:18px 20px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.modal h3{margin:0 0 4px;color:var(--navy);font-size:17px;display:flex;justify-content:space-between;align-items:center}
+@media (prefers-color-scheme: dark){.modal h3{color:#9FD3F2}}
+.modal label.f{display:block;font-weight:600;margin:10px 0 4px}
+.modal input[type=text],.modal input[type=date],.modal select,.modal textarea{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
+.modal .hint{font-size:11.5px;color:var(--muted);margin-top:3px}
+.modal .row-btn{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.mgrid{display:grid;grid-template-columns:70px 1fr;gap:6px 10px;align-items:center}
+.mgrid label{font-weight:600}
+.preview{border:1px solid var(--line);border-radius:6px;padding:10px;max-height:340px;overflow:auto;background:#fff;color:#1B2433;margin-top:6px}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--card);box-shadow:-8px 0 30px rgba(0,0,0,.25);transform:translateX(105%);transition:transform .2s;z-index:40;overflow:auto;padding:18px}
+.drawer.show{transform:none}
+.drawer h3{margin:4px 0 10px;font-size:15px}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:4px 10px;font-size:12.5px}
+.kv div:nth-child(odd){color:var(--muted)}
+.pre{white-space:pre-wrap;background:var(--bg);border-radius:6px;padding:8px;font-size:12px;margin-top:4px}
+.snap td,.snap th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:12px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:9px 16px;border-radius:6px;display:none;z-index:60;max-width:90%}
+
+.tabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:20px;padding:7px 16px;cursor:pointer;font-weight:600}
+.tab .cnt{font-weight:400;font-size:11.5px;color:var(--muted);margin-left:4px}
+.tab.on{background:var(--navy);border-color:var(--navy);color:#fff}.tab.on .cnt{color:#CFE9F6}
+.tab.warn{border-color:var(--red);color:var(--red)}.tab.warn.on{background:var(--red);color:#fff}
+.tab:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.tabhint{font-size:11.5px;color:var(--muted);margin-left:6px}
+.qks{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0 10px}
+.qk{background:var(--card);color:var(--fg);border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:8px;padding:7px 10px;text-align:left;cursor:pointer}
+.qk b{display:block;font-size:20px}.qk span{font-size:11px;color:var(--muted)}
+.qgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+@media (max-width:1100px){.qgrid,.simgrid{grid-template-columns:1fr}}
+.qh{font-weight:700;font-size:12.5px;margin-bottom:6px;color:var(--navy)}.qh small{font-weight:400;color:var(--muted)}
+@media (prefers-color-scheme: dark){.qh{color:#9FD3F2}}
+.qchips{display:flex;flex-wrap:wrap;gap:6px}
+.qchip{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:14px;padding:3px 9px;font-size:11.5px;cursor:pointer}
+.qchip.on{border-color:var(--blue);background:var(--sky);outline:1px solid var(--blue)}
+.qn{display:inline-block;min-width:18px;text-align:center;border-radius:9px;color:#fff;font-size:10.5px;padding:0 5px;margin-left:3px}
+.qb span{display:inline-block;border-radius:8px;padding:0 6px;font-size:10.5px;font-weight:700;margin-right:2px;color:#fff}
+.qe{background:var(--red)}.qw{background:var(--amber);color:#3B2A00!important}.qo{background:var(--green)}
+details.qcbox>summary{font-weight:600;font-size:12.5px}
+.simgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.simlist{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+.sg{border-bottom:1px solid var(--line);padding:6px 0}.sg.rec .sgh:first-child{color:var(--purple)}
+.sgh{font-size:11.5px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:8px}
+.sbtn{padding:1px 8px;font-size:11px}
+.sr{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:12px;padding:2px 0}
+.sid{white-space:nowrap}.stt{flex:1 1 260px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sm{font-size:11px;flex-basis:100%;padding-left:2px}
+.vt{font-size:10px;border-radius:8px;padding:0 6px;background:var(--sky2);white-space:nowrap}.vt-DM{background:#E3D9F2;color:#4A2A78}.vt-SIT2{background:#D6ECF8;color:#0B2D5B}.vt-BLANK{background:#FDE7EA;color:#8A0018}.vt-closed{background:#DDF2E2;color:#1E5B2E}
+.cloud{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:center;padding:10px;border:1px solid var(--line);border-radius:8px;min-height:80px}
+.cw{background:none;border:0;cursor:pointer;font-weight:600;line-height:1.2;padding:0}
+.cw:hover{text-decoration:underline}.cw:focus-visible,.qk:focus-visible,.qchip:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+@media (prefers-color-scheme: dark){.vt-DM,.vt-SIT2,.vt-BLANK,.vt-closed{color:#1B2433}}
+</style>
+</head>
+<body>
+<div id="dm-app">
+<header class="hdr">
+  <div>
+    <h1>CALM Defect Status Dashboard<span class="ver" id="verBadge">V2.3</span></h1>
+    <div class="sub" id="hdrSub">Connect PPG Phase 2 · PMO Governance · Source: SAP Cloud ALM (CALM) export</div>
+  </div>
+  <div class="actions">
+    <button class="btn" type="button" id="bRefresh">⟳ Refresh</button>
+    <button class="btn" type="button" id="bCopy">Copy Report Table</button>
+    <button class="btn" type="button" id="bCsv">Export CSV</button>
+    <button class="btn" type="button" id="bSnaps">Snapshot History</button>
+    <button class="btn" type="button" id="bSettings">⚙ Settings</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="tabs" id="tabs" role="tablist" aria-label="Defect view"></div>
+  <div id="banner"></div>
+
+  <div class="strip">
+    <div><div class="lbl" id="lAsOf">Open defects as of</div><div class="val" id="sAsOf">–</div></div>
+    <div id="msBox"><div class="lbl" id="lDays">Days to milestone</div><div class="val" id="sDays">–</div></div>
+    <div><div class="lbl">Date of prior report</div><div class="val" id="sPrior">–</div></div>
+    <div><div class="lbl">Compare with</div>
+      <select id="selBase" aria-label="Compare with" class="btn2" style="padding:3px 6px"></select></div>
+    <div class="src" id="sSrc" title="">Data source: –</div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Open Defects by Workstream &amp; Priority <small>Click a row to filter the details below</small></h2>
+      <div class="tblwrap"><table class="matrix" id="matrix"></table></div>
+      <details class="fold"><summary>RAG rule &amp; calculation notes</summary><div class="legend" id="matrixLegend"></div></details>
+    </div>
+    <div class="card">
+      <h2>Open vs Closed Trend
+        <label class="muted" style="font-weight:400;font-size:11.5px">Range
+          <select id="selRange" class="btn2" style="padding:2px 4px;font-size:11.5px" aria-label="Trend range">
+            <option value="28">4 weeks</option><option value="56" selected>8 weeks</option><option value="84">12 weeks</option><option value="0">All</option>
+          </select></label></h2>
+      <div id="trend"></div>
+      <div class="legend" id="trendSum" aria-live="polite"></div>
+      <h2 style="margin-top:12px">Management Attention · Very High &amp; High <small>oldest first</small></h2>
+      <div class="attn" id="attn"></div>
+    </div>
+  </div>
+
+  <div class="three">
+    <div class="card"><h2>Aging of Open Defects <small>days since created</small></h2><div id="aging"></div></div>
+    <div class="card"><h2>Defect Status Mix</h2><div id="statusMix"></div></div>
+    <div class="card"><h2>Changes vs Prior Report</h2><div id="changes" class="chg"></div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <h2>Data Quality <small id="dqNote"></small></h2>
+    <div id="dq"></div>
+  </div>
+
+  <div class="card">
+    <h2>Defect Details <small id="detCount"></small></h2>
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Search ID, title, responsible, created by, team…" aria-label="Search">
+      <label class="muted">Group by
+        <select id="grp" aria-label="Group by">
+          <option value="">No grouping</option>
+          <option value="priority">Priority</option>
+          <option value="workstream">Workstream</option>
+          <option value="responsible">Responsible</option>
+          <option value="created_by">Created by</option>
+          <option value="defect_status">Defect Status</option>
+          <option value="team">Team</option>
+          <option value="scope">Scope</option>
+          <option value="agebucket">Age bucket</option>
+        </select></label>
+      <label class="muted"><input type="checkbox" id="onlyNew"> New since prior only</label>
+      <button class="btn2" type="button" id="bCollapse">Expand all groups</button>
+      <button class="btn2" type="button" id="bClear">Reset</button>
+    </div>
+    <div class="selbar" id="selbar">
+      <b id="selN">0</b> selected
+      <button class="btn2 primary" type="button" id="bCompose" disabled>✉ Compose reminder</button>
+      <button class="btn2" type="button" id="bSelClear" disabled>Clear selection</button>
+      <span class="hint" id="selHint">Tick rows (or a group header) to combine. Click a Responsible name for a follow-up reminder, or a Created by name to ask the creator to correct the defect.</span>
+    </div>
+    <div class="chips" id="chips" aria-live="polite"></div>
+    <div class="detbox"><table class="det" id="det"></table></div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <details id="simBox"><summary style="cursor:pointer"><h2 style="display:inline">Similar Defects &amp; Recurring Themes</h2> <small class="muted">possible duplicates · possible recurrence · word cloud – local text similarity, click to expand</small></summary>
+      <div class="toolbar" style="margin-top:8px"><label class="muted" for="simThr">Similarity threshold</label>
+        <input type="range" id="simThr" min="50" max="95" step="5" value="70" aria-describedby="simThrV"><b id="simThrV">70%</b>
+        <span class="muted" style="font-size:11.5px">Compares Title (weighted) and the start of the Description across Data Migration, SIT2 and Scope blank. Open vs closed = possible recurrence. Results are hints – please confirm in CALM.</span></div>
+      <div id="simBody" aria-live="polite"></div>
+    </details>
+  </div>
+
+  <div class="foot">Developed by <b>Leon</b>, Powered by AI · CALM Defect Status Dashboard <span id="verFoot">V2.3</span></div>
+</div>
+
+<!-- Settings -->
+<div class="modal-bg" id="mSettings" role="dialog" aria-modal="true" aria-labelledby="mSetT">
+  <div class="modal">
+    <h3 id="mSetT">⚙ Dashboard Settings <button class="btn2" type="button" data-close="mSettings" aria-label="Close">✕</button></h3>
+    <div class="hint">Saved in dm_config.json next to the server. Changing the Excel file does not reset these settings.</div>
+    <label class="f" for="inPath">Excel data source · full local path (CALM export incl. closed defects, all Scopes)</label>
+    <input type="text" id="inPath" placeholder="C:\Users\...\OneDrive - PPG\...\CALM Defects.xlsx">
+    <div class="hint">File Explorer: select the file → Shift + right-click → “Copy as path” → paste here. Later just overwrite the same file – the page refreshes by itself.</div>
+    <label class="f" for="inScopes">Scope values that mean Data Migration</label>
+    <input type="text" id="inScopes" placeholder="MOCK1, MOCK2">
+    <div class="hint">Every other non-blank Scope is SIT2 (Workstream = Scope). Blank Scope is listed under “Scope blank” for correction.</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 14px">
+      <div><label class="f" for="inDmL">Data Migration · milestone</label><input type="text" id="inDmL" placeholder="Dress Rehearsal"></div>
+      <div><label class="f" for="inDmD">date</label><input type="date" id="inDmD"></div>
+      <div><label class="f" for="inSiL">SIT2 · milestone</label><input type="text" id="inSiL" placeholder="SIT2 Exit"></div>
+      <div><label class="f" for="inSiD">date</label><input type="date" id="inSiD"></div>
+    </div>
+    <div class="hint">Used for the countdown, the forecast target in the trend chart and reminder emails.</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 14px">
+      <div><label class="f" for="inDmA">Data Migration · Aged threshold (days)</label><input type="number" id="inDmA" min="1" max="365" step="1" placeholder="7"></div>
+      <div><label class="f" for="inSiA">SIT2 · Aged threshold (days)</label><input type="number" id="inSiA" min="1" max="365" step="1" placeholder="7"></div>
+    </div>
+    <div class="hint">An open defect counts as “Aged” when it was created more than this number of days ago. Used in the header KPI and the “Aged &gt; N d” column. Default 7. Scope blank uses 7.</div>
+    <label class="f">Regular report days</label>
+    <div id="inDays" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+    <div class="hint">Default Tue/Fri. “Prior report” = latest ★ Official snapshot from an earlier day, otherwise the previous report day.</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 14px">
+      <div><label class="f" for="inCc">Reminder email · default Cc</label><input type="text" id="inCc" placeholder="Firstname Lastname; someone@ppg.com"></div>
+      <div><label class="f" for="inSig">Reminder email · sign-off name</label><input type="text" id="inSig" placeholder="PMO"></div>
+    </div>
+    <label class="f" for="inView">View when the dashboard opens</label>
+    <select id="inView"><option value="DM">Data Migration</option><option value="SIT2">SIT2</option></select>
+    <div id="setMsg" class="hint" aria-live="polite"></div>
+    <div class="row-btn">
+      <button class="btn2" type="button" data-close="mSettings">Cancel</button>
+      <button class="btn2 primary" type="button" id="bSave">Validate &amp; Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Snapshots -->
+<div class="modal-bg" id="mSnaps" role="dialog" aria-modal="true" aria-labelledby="mSnT">
+  <div class="modal" style="max-width:900px">
+    <h3 id="mSnT">Snapshot History <button class="btn2" type="button" data-close="mSnaps" aria-label="Close">✕</button></h3>
+    <div class="hint">Every new Excel content is stored once as a snapshot (identical files are ignored). Tick ★ Official for the Tue/Fri versions you actually report – “Prior report” uses the latest Official snapshot from an earlier day. Open counts are for the current view.</div>
+    <div class="tblwrap" style="margin-top:10px"><table class="snap" id="snapTbl"></table></div>
+    <div class="row-btn"><button class="btn2" type="button" data-close="mSnaps">Close</button></div>
+  </div>
+</div>
+
+<!-- Reminder email -->
+<div class="modal-bg" id="mMail" role="dialog" aria-modal="true" aria-labelledby="mMailT">
+  <div class="modal" style="max-width:900px">
+    <h3 id="mMailT">✉ Reminder email draft <button class="btn2" type="button" data-close="mMail" aria-label="Close">✕</button></h3>
+    <div class="mgrid">
+      <label for="mTo">To</label><input type="text" id="mTo">
+      <label for="mCc">Cc</label><input type="text" id="mCc">
+      <label for="mSubj">Subject</label><input type="text" id="mSubj">
+    </div>
+    <label class="f" for="mIntro">Intro</label>
+    <textarea id="mIntro" rows="3"></textarea>
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:8px">
+      <label>Update by <input type="date" id="mBy" style="width:auto"></label>
+      <label><input type="checkbox" id="mAsk" checked> Include requested actions</label>
+      <label><input type="checkbox" id="mCmt"> Include latest CALM comment</label>
+      <label><input type="checkbox" id="mFix"> Include required fixes (Quality Check)</label>
+      <button class="btn2" type="button" id="mAddSame">＋ Add other open defects of the same person</button>
+    </div>
+    <div class="hint" id="mInfo"></div>
+    <div class="preview" id="mPrev" aria-label="Email preview"></div>
+    <div class="hint">The draft opens in Outlook and is saved to Drafts – it is <b>never sent automatically</b>. Names are resolved from the Outlook address book (or people_email_map.json).</div>
+    <div id="mMsg" class="hint" aria-live="polite"></div>
+    <div class="row-btn">
+      <button class="btn2" type="button" id="mCopy">Copy email content</button>
+      <button class="btn2" type="button" id="mMailto">Default mail app (mailto)</button>
+      <button class="btn2 primary" type="button" id="mDraft">Create Outlook draft</button>
+    </div>
+  </div>
+</div>
+
+<!-- Drawer -->
+<aside class="drawer" id="drawer" aria-label="Defect detail">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+    <b id="dwId"></b><span><button class="btn2" type="button" id="dwMail">✉ Reminder</button> <button class="btn2" type="button" id="dwClose">✕ Close</button></span>
+  </div>
+  <h3 id="dwTitle"></h3>
+  <div class="kv" id="dwKv"></div>
+  <div id="dwWsBox">
+    <label style="display:block;font-weight:600;margin-top:12px" for="dwWs">Workstream override</label>
+    <div style="display:flex;gap:6px"><select id="dwWs" class="btn2" style="flex:1"></select>
+      <button class="btn2 primary" type="button" id="dwWsSave">Save</button></div>
+    <div class="muted" style="font-size:11.5px">Data Migration only. Stored in the local history DB and applied to future Excel files.</div>
+  </div>
+  <div style="margin-top:12px;font-weight:600">Quality Check findings</div><div class="pre" id="dwQc"></div>
+  <div style="margin-top:12px;font-weight:600">Description</div><div class="pre" id="dwDesc"></div>
+  <div style="margin-top:12px;font-weight:600">Latest comment</div><div class="pre" id="dwCmt"></div>
+</aside>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const PAGE_VERSION="V2.3";
+const $=s=>document.querySelector(s);
+const PR=["Very High","High","Medium","Low"];
+const PCOL={"Very High":"var(--vh)","High":"var(--hi)","Medium":"var(--me)","Low":"var(--lo)","Not Set":"var(--ns)"};
+const PHEX={"Very High":"#B0001E","High":"#E4002B","Medium":"#F5A800","Low":"#2BA84A","Not Set":"#8A94A6"};
+const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const VIEWS=["DM","SIT2","BLANK"];
+const S={data:null,view:null,snaps:[],baseSel:"",prior:null,cmp:null,filters:{},q:"",grp:"priority",sort:{k:"age",d:-1},
+  expanded:new Set(),allOpen:false,onlyNew:false,sel:new Set(),mailIds:[],mailMode:"responsible",rule:null,aged:false,idSet:null,term:null,idLabel:"",qcOpen:false,sim:null,simThr:0.7,range:56,lastMtime:null,lastRules:null,M:null};
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pcls=p=>"p-"+String(p).replace(/\s/g,"");
+const toD=s=>{if(!s)return null;const d=new Date(String(s).length===10?s+"T00:00":String(s).replace(" ","T"));return isNaN(d)?null:d;};
+const dOnly=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x;};
+const fmtD=d=>d?d.toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"}):"–";
+const fmtS=d=>(d.getMonth()+1)+"/"+d.getDate();
+const isoD=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const dayDiff=(a,b)=>Math.round((Date.UTC(a.getFullYear(),a.getMonth(),a.getDate())-Date.UTC(b.getFullYear(),b.getMonth(),b.getDate()))/864e5);
+function toast(m,ms){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display="none",ms||2800);}
+async function api(path,body){
+  const r=await fetch(path,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{cache:"no-store"});
+  let j; try{j=await r.json();}catch(e){throw new Error("Server returned an invalid response ("+r.status+")");}
+  return j;
+}
+
+/* ---------------- view helpers ---------------- */
+function vcfg(v){const c=(S.data&&S.data.config.views)||{};return c[v||S.view]||{};}
+function agedDays(v){const n=parseInt(vcfg(v).aging_days,10);return n>0?n:7;}
+function isAged(x){return x.is_open&&x.age!=null&&x.age>agedDays(x.view);}
+function vlabel(v){v=v||S.view;return vcfg(v).label||({DM:"Data Migration",SIT2:"SIT2",BLANK:"Scope blank"})[v];}
+function viewDefects(){return S.data.defects.filter(x=>x.view===S.view);}
+function openDefects(){return viewDefects().filter(x=>x.is_open);}
+function byId(id){return S.data.defects.find(x=>x.id===id);}
+function hasClosed(){return viewDefects().some(x=>!x.is_open);}
+function asOfD(){return dOnly(toD(S.data.source.as_of));}
+function milestone(){const c=vcfg();const d=toD(c.milestone_date);return (c.milestone_label&&d)?{label:c.milestone_label,date:dOnly(d)}:null;}
+function readHashView(){const m=/view=(DM|SIT2|BLANK)/.exec(location.hash);return m?m[1]:null;}
+
+/* ---------------- loading ---------------- */
+async function load(force){
+  let d;
+  try{ d=await api("/api/data"+(force?"?force=1":"")); }
+  catch(e){ banner("err","Cannot reach the local Python server. Please start it with Start_CALM_Defect_Dashboard.bat. ("+esc(e.message)+")"); return; }
+  const vMis=d.version&&d.version!==PAGE_VERSION;
+  if(vMis) banner("err","Page version "+PAGE_VERSION+" but server "+esc(d.version)+" – please close old server windows and start Start_CALM_Defect_Dashboard.bat again.");
+  if(!d.ok){
+    if(d.error==="NO_SOURCE"){ banner("info","Welcome! Please set the Excel data source in ⚙ Settings to start."); openSettings(); }
+    else banner("err",esc(d.message||"Unknown error")+(S.data?" – the last successful data remains visible.":""));
+    return;
+  }
+  if(!vMis) banner("","");
+  S.data=d;
+  const asOf=asOfD();
+  S.sim=null;
+  d.defects.forEach(x=>{x.qcl=x.qc?x.qc.compliance:"(closed)";x.qcr=x.qc?x.qc.n_error*100+x.qc.n_warn:-1;});
+  d.defects.forEach(x=>{const c=toD(x.created_on);x._created=c?dOnly(c):null;x.age=c?Math.max(0,dayDiff(asOf,x._created)):null;
+    const ch=toD(x.changed_on);x.idle=ch?Math.max(0,dayDiff(asOf,dOnly(ch))):null;x.agebucket=bucket(x.age);
+    let cd=x.is_open?null:(toD(x.closed_date)||asOf); if(cd&&x._created&&cd<x._created)cd=x._created; x._closed=cd?dOnly(cd):null;});
+  if(!S.view){S.view=readHashView()||d.config.default_view||"DM";applyViewDefaults();}
+  const ids=new Set(d.defects.filter(x=>x.is_open).map(x=>x.id)); S.sel.forEach(i=>{if(!ids.has(i))S.sel.delete(i);});
+  const sn=await api("/api/snapshots"); S.snaps=sn.snapshots||[];
+  await refreshPrior(); render();
+  if(d.source.snapshot_created && S.snaps.length>1) toast("New snapshot stored from the updated Excel.");
+}
+function applyViewDefaults(){
+  S.grp=S.view==="BLANK"?"created_by":"priority"; $("#grp").value=S.grp;
+  S.rule=null;S.aged=false;S.idSet=null;S.term=null;S.filters={};S.q="";$("#q").value="";S.onlyNew=false;$("#onlyNew").checked=false;S.expanded.clear();S.allOpen=false;S.sel.clear();
+}
+async function switchView(v){
+  if(v===S.view)return; S.view=v; history.replaceState(null,"","#view="+v); applyViewDefaults(); S.baseSel="";
+  await refreshPrior(); render(); window.scrollTo({top:0,behavior:"smooth"});
+}
+function banner(kind,html){$("#banner").innerHTML=kind?'<div class="banner '+kind+'">'+html+'</div>':"";}
+function bucket(a){if(a==null)return"Unknown";if(a<=7)return"0–7 d";if(a<=14)return"8–14 d";if(a<=30)return"15–30 d";if(a<=60)return"31–60 d";return">60 d";}
+const BUCKETS=["0–7 d","8–14 d","15–30 d","31–60 d",">60 d","Unknown"];
+
+/* ---------------- prior report ---------------- */
+function reportDays(){const w=S.data&&S.data.config.report_weekdays;return (w&&w.length)?w:[1,4];}
+function prevReportDay(asOf){
+  const wd=reportDays();
+  for(let i=1;i<=7;i++){const x=addDays(asOf,-i);if(wd.includes((x.getDay()+6)%7))return x;}
+  return addDays(asOf,-7);
+}
+function nextReportDay(){
+  const wd=reportDays(), d=dOnly(new Date());
+  for(let i=1;i<=7;i++){const x=addDays(d,i);if(wd.includes((x.getDay()+6)%7))return x;}
+  return addDays(d,3);
+}
+function snapOpen(s,ws){return s.open_by.filter(o=>o.view===S.view&&(!ws||o.workstream===ws)).reduce((a,o)=>a+o.c,0);}
+function snapHasView(s){return s.open_by.some(o=>o.view===S.view);}
+function earlierSnaps(){
+  const asOf=asOfD(), cur=S.data.source.snapshot_id;
+  return S.snaps.filter(s=>s.id!==cur&&snapHasView(s)&&toD(s.as_of)<=toD(S.data.source.as_of)&&dayDiff(asOf,dOnly(toD(s.as_of)))>=0);
+}
+async function refreshPrior(){
+  const asOf=asOfD(), earlier=earlierSnaps();
+  let p=null;
+  if(S.baseSel==="rd") p={date:prevReportDay(asOf),sid:null,kind:"Report day"};
+  else if(S.baseSel){const s=earlier.find(x=>x.id===+S.baseSel); if(s)p={date:dOnly(toD(s.as_of)),sid:s.id,kind:s.is_official?"★ Official":"Snapshot",snap:s};}
+  if(!p){
+    const off=earlier.filter(s=>s.is_official&&dayDiff(asOf,dOnly(toD(s.as_of)))>0);
+    if(off.length){const s=off[off.length-1];p={date:dOnly(toD(s.as_of)),sid:s.id,kind:"★ Official",snap:s};}
+    else if(!hasClosed()&&earlier.length){const s=earlier[earlier.length-1];p={date:dOnly(toD(s.as_of)),sid:s.id,kind:"Snapshot",snap:s};}
+    else p={date:prevReportDay(asOf),sid:null,kind:"Report day"};
+  }
+  S.prior=p; S.cmp=null;
+  if(p.sid){const c=await api("/api/compare?current="+S.data.source.snapshot_id+"&base="+p.sid+"&view="+S.view); if(c.ok)S.cmp=c;}
+  const sel=$("#selBase");
+  sel.innerHTML='<option value="">Auto (latest ★ Official, else report day)</option><option value="rd"'+(S.baseSel==="rd"?" selected":"")+'>Previous report day · '+fmtD(prevReportDay(asOf))+'</option>'+
+    earlier.slice().reverse().map(s=>'<option value="'+s.id+'"'+(String(s.id)===S.baseSel?" selected":"")+'>'+(s.is_official?"★ ":"")+esc(s.as_of.slice(0,16))+' · '+snapOpen(s)+' open</option>').join("");
+  sel.value=S.baseSel;
+}
+
+/* ---------------- metrics ---------------- */
+// Date mode (export contains closed defects): everything derived from Created On / closed date.
+// Snapshot mode (open-only export, e.g. V1 history): New/Closed from snapshot comparison.
+function inWin(d){return d&&d>S.prior.date&&d<=asOfD();}
+function metrics(list){
+  const p=S.prior;
+  if(hasClosed()){
+    const newIds=new Set(list.filter(x=>inWin(x._created)).map(x=>x.id));
+    const closed=list.filter(x=>!x.is_open&&inWin(x._closed)).map(x=>({id:x.id,title:x.title,priority:x.priority,workstream:x.workstream,reason:"Closed "+fmtS(x._closed)}));
+    const openPrior=list.filter(x=>(!x._created||x._created<=p.date)&&(x.is_open||x._closed>p.date)).length;
+    return {mode:"date",newIds,closed,openPrior};
+  }
+  const ids=new Set(list.map(x=>x.id)), wsSet=new Set(list.map(x=>x.workstream));
+  if(S.cmp){
+    return {mode:"snapshot",newIds:new Set(S.cmp.new_ids.filter(i=>ids.has(i))),closed:S.cmp.closed.filter(c=>wsSet.has(c.workstream)||ids.has(c.id)),openPrior:null};
+  }
+  return {mode:"created",newIds:new Set(list.filter(x=>x.is_open&&inWin(x._created)).map(x=>x.id)),closed:null,openPrior:null};
+}
+function wsList(){
+  const r=S.data.rules, ws=[...new Set(viewDefects().map(x=>x.workstream))];
+  if(S.view==="DM"){const base=r.workstreams.slice();return base.concat(ws.filter(w=>!base.includes(w)&&w!==r.fallback).sort()).concat([r.fallback]);}
+  if(S.view==="SIT2"){const ord=S.data.config.sit2_workstream_order||[];return ord.filter(w=>ws.includes(w)).concat(ws.filter(w=>!ord.includes(w)).sort());}
+  return ws;
+}
+function rag(c){
+  const g=S.data.rules.rag||{};
+  if((c["Very High"]||0)>=(g.red_if_very_high_at_least||1)||(c["High"]||0)>=(g.red_if_high_at_least||5))return["var(--red)","Red"];
+  if((c["High"]||0)>=(g.amber_if_high_at_least||1)||c.total>=(g.amber_if_total_at_least||10))return["var(--amber)","Amber"];
+  if(c.total===0)return["var(--line)","None"];
+  return["var(--green)","Green"];
+}
+function deltaTxt(n){return n>0?'<span class="up">▲ '+n+'</span>':n<0?'<span class="down">▼ '+(-n)+'</span>':'<span class="muted">±0</span>';}
+
+/* ---------------- daily series + linear forecast ---------------- */
+function daily(list,start,end){
+  const n=dayDiff(end,start)+1, addC=new Array(n).fill(0), addX=new Array(n).fill(0);
+  let baseO=0, baseX=0;
+  list.forEach(x=>{
+    const c=x._created; const ci=c?dayDiff(c,start):-1;
+    if(ci>=n)return;
+    if(ci<0)baseO++; else addC[ci]++;
+    if(!x.is_open){const xi=dayDiff(x._closed,start); if(xi<0){baseO--;baseX++;} else if(xi<n)addX[xi]++;}
+  });
+  const dates=[],open=[],closed=[]; let cc=0,cx=0;
+  for(let i=0;i<n;i++){cc+=addC[i];cx+=addX[i];dates.push(addDays(start,i));open.push(baseO+cc-cx);closed.push(baseX+cx);}
+  return {dates,open,closed};
+}
+function chartStart(list,range){
+  const asOf=asOfD();
+  if(range>0)return addDays(asOf,-range+1);
+  const ds=list.map(x=>x._created).filter(Boolean); if(!ds.length)return addDays(asOf,-55);
+  return new Date(Math.min(...ds.map(Number)));
+}
+function forecast(ser,target){
+  const win=Math.min(S.data.config.forecast_window_days||28,ser.open.length);
+  if(win<7)return null;
+  const ys=ser.open.slice(-win), n=ys.length, xm=(n-1)/2, ym=ys.reduce((a,b)=>a+b,0)/n;
+  let sxy=0,sxx=0; ys.forEach((y,i)=>{sxy+=(i-xm)*(y-ym);sxx+=(i-xm)*(i-xm);});
+  const b=sxx?sxy/sxx:0, a=ym-b*xm;            // fitted line through the window
+  const asOf=asOfD(); let tgt=target&&dayDiff(target,asOf)>0?target:addDays(asOf,28);
+  if(dayDiff(tgt,asOf)>180)tgt=addDays(asOf,180);
+  const h=dayDiff(tgt,asOf), start=ys[n-1], vals=[];
+  for(let i=0;i<=h;i++)vals.push(Math.max(0,start+b*i));
+  let zero=null; if(b<0&&start>0){const k=Math.ceil(start/(-b)); zero=addDays(asOf,k);}
+  return {slope:b,win:n,target:tgt,vals,atTarget:Math.round(vals[vals.length-1]),zero,start};
+}
+
+/* ---------------- sparkline: red open, green cumulative closed, grey dashed forecast ---------------- */
+function spark2(list,w,h){
+  w=w||120;h=h||24;
+  const asOf=asOfD(), ser=daily(list,addDays(asOf,-55),asOf), fc=hasClosed()?forecast(ser,addDays(asOf,14)):null;
+  const fv=fc?fc.vals.slice(0,15):[], n=ser.open.length, tot=n+(fv.length?fv.length-1:0);
+  const all=ser.open.concat(hasClosed()?ser.closed:[]).concat(fv); const mx=Math.max(1,...all);
+  const X=i=>2+i*(w-4)/Math.max(tot-1,1), Y=v=>h-2-(v/mx)*(h-4);
+  const pl=a=>a.map((v,i)=>X(i).toFixed(1)+","+Y(v).toFixed(1)).join(" ");
+  let s='<svg width="'+w+'" height="'+h+'" aria-hidden="true">';
+  if(hasClosed())s+='<polyline points="'+pl(ser.closed)+'" fill="none" stroke="var(--green)" stroke-width="1.5"/>';
+  s+='<polyline points="'+pl(ser.open)+'" fill="none" stroke="var(--red)" stroke-width="1.8"/>';
+  if(fv.length>1)s+='<polyline points="'+fv.map((v,i)=>X(n-1+i).toFixed(1)+","+Y(v).toFixed(1)).join(" ")+'" fill="none" stroke="#8A94A6" stroke-width="1.5" stroke-dasharray="3 2"/>';
+  return s+'</svg>';
+}
+
+/* ---------------- render ---------------- */
+function renderTabs(){
+  const cnt=v=>S.data.defects.filter(x=>x.view===v&&x.is_open).length;
+  $("#tabs").innerHTML=VIEWS.map(v=>{const n=cnt(v);if(v==="BLANK"&&!S.data.defects.some(x=>x.view==="BLANK"))return"";
+    return '<button type="button" role="tab" aria-selected="'+(S.view===v)+'" class="tab'+(S.view===v?" on":"")+(v==="BLANK"&&n?" warn":"")+'" data-v="'+v+'">'+esc(vlabel(v))+' <span class="cnt">'+n+' open</span></button>';}).join("")+
+    '<span class="tabhint">Scope '+esc((S.data.config.dm_scopes||[]).join(" / "))+' = Data Migration · other Scope = SIT2 (Workstream = Scope) · blank Scope = needs correction</span>';
+  $("#tabs").querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchView(b.dataset.v)));
+}
+function render(){
+  const d=S.data, open=openDefects(), asOf=asOfD();
+  S.M=metrics(viewDefects());
+  renderTabs();
+  $("#verBadge").textContent=d.version||PAGE_VERSION; $("#verFoot").textContent=d.version||PAGE_VERSION;
+  $("#hdrSub").textContent=vlabel()+" view · Connect PPG Phase 2 · PMO Governance · Source: SAP Cloud ALM (CALM) export";
+  document.title=vlabel()+" · CALM Defect Status Dashboard";
+  $("#lAsOf").textContent="Open "+vlabel()+" defects as of";
+  $("#sAsOf").textContent=fmtD(asOf);
+  const ms=milestone();
+  $("#msBox").style.display=S.view==="BLANK"?"none":"";
+  $("#lDays").textContent="Days to "+(vcfg().milestone_label||"milestone");
+  $("#sDays").innerHTML=ms?(()=>{const n=dayDiff(ms.date,asOf);return n>0?n+" days <span class='muted' style='font-weight:400;font-size:12px'>("+fmtD(ms.date)+")</span>":n===0?"Today":"Passed "+(-n)+" days ago";})():'<a href="#" id="lnkDR">Not set – configure</a>';
+  const lnk=$("#lnkDR"); if(lnk) lnk.addEventListener("click",e=>{e.preventDefault();openSettings();});
+  $("#sPrior").innerHTML=fmtD(S.prior.date)+' <span class="muted" style="font-size:11px;font-weight:400">('+esc(S.prior.kind)+')</span>';
+  $("#sSrc").textContent="Data source: "+d.source.file_name+" · Excel modified "+d.source.as_of+" · read "+d.source.read_at.slice(11,16);
+  $("#sSrc").title=d.source.path;
+  if(!$("#banner").innerHTML){
+    if(!hasClosed()&&viewDefects().length) banner("info","ℹ This export contains <b>no closed "+esc(vlabel())+" defects</b>, so the Closed trend line cannot be built. Please export from CALM <b>including closed defects</b>. Until then New/Closed are taken from snapshot comparison.");
+    const blank=d.defects.filter(x=>x.view==="BLANK"&&x.is_open).length;
+    if(blank&&S.view!=="BLANK") banner("err",'⚠ <b>'+blank+' open defect(s) have a blank Scope</b> and appear in neither Data Migration nor SIT2. <a href="#" id="lnkBlank">Review and ask creators to correct →</a>');
+    const lb=$("#lnkBlank"); if(lb) lb.addEventListener("click",e=>{e.preventDefault();switchView("BLANK");});
+  }
+  const M=S.M, vh=open.filter(x=>x.priority==="Very High").length, hi=open.filter(x=>x.priority==="High").length;
+  const AD=agedDays(), aged=open.filter(isAged).length, stale=open.filter(x=>x.idle!=null&&x.idle>(d.rules.stale_days||7)).length;
+  const park=open.filter(x=>/postponed|blocked/i.test(x.defect_status+" "+x.status)).length;
+  const vhList=viewDefects().filter(x=>x.priority==="Very High"||x.priority==="High");
+  const openPrior=M.openPrior!=null?M.openPrior:(S.prior.snap?snapOpen(S.prior.snap):null);
+  const kp=[
+    ["Total open",open.length,openPrior!=null?deltaTxt(open.length-openPrior)+" vs prior":vlabel()+" defects","var(--blue)",spark2(viewDefects(),72,24)],
+    ["Very High + High",vh+hi,vh+" Very High · "+hi+" High","var(--red)",spark2(vhList,72,24)],
+    ["New since prior",M.newIds.size,M.mode==="date"?"created since "+fmtS(S.prior.date)+" (incl. already closed)":M.mode==="snapshot"?"vs snapshot "+fmtS(S.prior.date):"by Created On since "+fmtS(S.prior.date),"var(--purple)",""],
+    ["Closed since prior",M.closed?M.closed.length:"–",M.closed?(M.mode==="date"?"closed since "+fmtS(S.prior.date):"left the open backlog"):"needs closed defects in export","var(--green)",""],
+    ["Aged > "+AD+" days",aged,(open.length?Math.round(aged/open.length*100)+"% of open backlog":"")+(aged?" · click to filter":""),"var(--amber)","","aged"],
+    ["No update > "+(d.rules.stale_days||7)+" d",stale,"based on CALM 'Changed On'","var(--navy)",""],
+    ["Postponed / Blocked",park,"parked – needs a re-plan date","var(--ns)",""]
+  ];
+  $("#kpis").innerHTML=kp.map(k=>'<div class="kpi'+(k[5]==="aged"?' clk'+(S.aged?' on':'')+'" data-kpi="aged" tabindex="0" role="button" title="Show only open defects older than '+AD+' days" aria-pressed="'+S.aged+'"':'"')+'><div class="bar" style="background:'+k[3]+'"></div><div class="t">'+esc(k[0])+'</div><div class="n">'+k[1]+'</div><div class="d">'+k[2]+'</div>'+k[4]+'</div>').join("");
+  const kA=$("#kpis").querySelector('[data-kpi="aged"]');
+  if(kA){const f=()=>{S.aged=!S.aged;if(S.aged)delete S.filters.workstream;render();if(S.aged)$("#det").scrollIntoView({behavior:"smooth",block:"nearest"});};
+    kA.addEventListener("click",f);kA.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f();}});}
+  renderSim();
+  renderMatrix(open); renderTrend(); renderAttn(open); renderAging(open); renderStatus(open); renderChanges(); renderDQ(); renderDetails();
+}
+
+function renderMatrix(open){
+  const cols=PR.concat(open.some(x=>x.priority==="Not Set")?["Not Set"]:[]);
+  const all=viewDefects(), M=S.M;
+  const rows=wsList().map(ws=>{
+    const l=all.filter(x=>x.workstream===ws), lo=l.filter(x=>x.is_open), c={total:lo.length};
+    cols.forEach(p=>c[p]=lo.filter(x=>x.priority===p).length);
+    const m=metrics(l);
+    c.aged=lo.filter(isAged).length; c.newN=m.newIds.size; c.closed=m.closed?m.closed.length:null;
+    c.prev=m.openPrior!=null?m.openPrior:(S.prior.snap?snapOpen(S.prior.snap,ws):null);
+    c.avgAge=lo.length?Math.round(lo.reduce((a,x)=>a+(x.age||0),0)/lo.length):null;
+    c.list=l;
+    return [ws,c];
+  }).filter(([w,c])=>c.list.length);
+  const T={total:0,aged:0,newN:0,closed:M.closed?0:null,prev:null};cols.forEach(p=>T[p]=0);
+  rows.forEach(([w,c])=>{T.total+=c.total;T.aged+=c.aged;T.newN+=c.newN;cols.forEach(p=>T[p]+=c[p]);if(T.closed!=null)T.closed+=c.closed;if(c.prev!=null)T.prev=(T.prev||0)+c.prev;});
+  const n=v=>v?String(v):'<span class="zero">–</span>', AD=agedDays();
+  const ab=(v,ws)=>v?'<button type="button" class="agedBtn'+(S.aged&&(ws==null?!S.filters.workstream:S.filters.workstream===ws)?' on':'')+'" data-aged="'+esc(ws==null?"":ws)+'" title="Show these '+v+' open defects older than '+AD+' days">'+v+'</button>':'<span class="zero">–</span>';
+  let h='<thead><tr><th>Workstream</th><th title="Project health signal">RAG</th>'+cols.map(p=>'<th>'+p+'</th>').join("")+'<th>Total</th><th title="Open defects older than '+AD+' days (since Created On) · click a number to filter">Aged &gt; '+AD+' d</th><th>Δ vs prior</th><th>Closed since last</th><th>New since last</th><th>Avg age (d)</th><th>Trend 8 wk + forecast</th></tr></thead><tbody>';
+  rows.forEach(([ws,c])=>{const r=rag(c);
+    h+='<tr tabindex="0" data-ws="'+esc(ws)+'" class="'+(S.filters.workstream===ws?"sel":"")+'"><td>'+esc(ws)+'</td><td><span class="rag" style="background:'+r[0]+'" title="'+r[1]+'"></span></td>'+cols.map(p=>'<td>'+n(c[p])+'</td>').join("")+'<td><b>'+c.total+'</b></td><td>'+ab(c.aged,ws)+'</td><td>'+(c.prev==null?'<span class="zero">–</span>':deltaTxt(c.total-c.prev))+'</td><td>'+(c.closed==null?'<span class="zero">–</span>':n(c.closed))+'</td><td><b>'+n(c.newN)+'</b></td><td>'+(c.avgAge==null?'<span class="zero">–</span>':c.avgAge)+'</td><td>'+spark2(c.list,120,22)+'</td></tr>';});
+  if(!rows.length)h+='<tr><td colspan="'+(cols.length+9)+'" class="muted" style="text-align:center;padding:14px">No defects in this view.</td></tr>';
+  h+='</tbody><tfoot><tr><td>TOTAL</td><td></td>'+cols.map(p=>'<td>'+T[p]+'</td>').join("")+'<td>'+T.total+'</td><td>'+ab(T.aged,null)+'</td><td>'+(T.prev==null?"–":deltaTxt(T.total-T.prev))+'</td><td>'+(T.closed==null?"–":T.closed)+'</td><td>'+T.newN+'</td><td></td><td></td></tr></tfoot>';
+  $("#matrix").innerHTML=h;
+  $("#matrix").querySelectorAll("button[data-aged]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();const w=b.dataset.aged;
+    if(b.classList.contains("on")){S.aged=false;}else{S.aged=true;if(w)S.filters.workstream=w;else delete S.filters.workstream;}
+    render();$("#det").scrollIntoView({behavior:"smooth",block:"nearest"});}));
+  $("#matrix").querySelectorAll("tbody tr[data-ws]").forEach(tr=>{const f=()=>{const w=tr.dataset.ws;if(S.filters.workstream===w)delete S.filters.workstream;else S.filters.workstream=w;render();$("#det").scrollIntoView({behavior:"smooth",block:"nearest"});};
+    tr.addEventListener("click",f);tr.addEventListener("keydown",e=>{if(e.key==="Enter")f();});});
+  const g=S.data.rules.rag||{};
+  $("#matrixLegend").innerHTML='<b>RAG</b> (editable in workstream_rules.json): <span class="rag" style="background:var(--red)"></span> Red if ≥'+(g.red_if_very_high_at_least||1)+' Very High or ≥'+(g.red_if_high_at_least||5)+' High · <span class="rag" style="background:var(--amber)"></span> Amber if any High or ≥'+(g.amber_if_total_at_least||10)+' open · otherwise <span class="rag" style="background:var(--green)"></span> Green.<br>'+
+   '<b>Workstream</b>: '+(S.view==="DM"?'derived from Title prefix → Tags → Team → Title keyword (CALM Scope holds the mock cycle).':S.view==="SIT2"?'= CALM Scope.':'Scope is blank.')+'<br>'+
+   '<b>Aged &gt; '+AD+' d</b> = open defects created more than '+AD+' days before the data date (threshold for '+esc(vlabel())+', editable in ⚙ Settings). Click a number to list those defects below.<br>'+
+   '<b>Trend</b>: <span style="color:var(--red)">red</span> = open defects at the end of each day, <span style="color:var(--green)">green</span> = cumulative closed, <span style="color:#8A94A6">grey dashed</span> = linear forecast of open (14 days). Built from Created On and the closed date (Actual Completion Date; Changed On if empty).<br>'+
+   (M.mode==="date"?'<b>New since last</b> = created after the prior report date (incl. already closed). <b>Closed since last</b> = closed after the prior report date. Open now = open at prior + new − closed.':'<b>New/Closed</b> from snapshot comparison (export has no closed defects).');
+}
+
+function renderTrend(){
+  const list=viewDefects(), asOf=asOfD(), W=560,H=230,PL=34,PR_=14,PT=14,PB=30;
+  if(!list.length){$("#trend").innerHTML='<div class="muted">No defects in this view.</div>';$("#trendSum").innerHTML="";return;}
+  const start=chartStart(list,S.range), ser=daily(list,start,asOf), hc=hasClosed();
+  const ms=milestone(), fc=hc?forecast(ser,ms&&ms.date):null;
+  const end=fc?fc.target:asOf, nDays=dayDiff(end,start);
+  const vals=ser.open.concat(hc?ser.closed:[]).concat(fc?fc.vals:[]), mx=Math.max(1,...vals)*1.08;
+  const X=d=>PL+dayDiff(d,start)*(W-PL-PR_)/Math.max(nDays,1), Y=v=>H-PB-(v/mx)*(H-PB-PT);
+  let g='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Open and cumulative closed defects per day with forecast">';
+  for(let k=0;k<=4;k++){const v=mx*k/4,yy=Y(v);g+='<line x1="'+PL+'" x2="'+(W-PR_)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--line)"/><text x="'+(PL-4)+'" y="'+(yy+3)+'" font-size="9" text-anchor="end" fill="var(--muted)">'+Math.round(v)+'</text>';}
+  const ticks=6; for(let k=0;k<=ticks;k++){const d=addDays(start,Math.round(nDays*k/ticks));g+='<text x="'+X(d)+'" y="'+(H-12)+'" font-size="9" text-anchor="middle" fill="var(--muted)">'+fmtS(d)+'</text>';}
+  if(fc){g+='<rect x="'+X(asOf)+'" y="'+PT+'" width="'+Math.max(0,X(end)-X(asOf))+'" height="'+(H-PB-PT)+'" fill="var(--sky)" opacity=".55"/>';}
+  g+='<line x1="'+X(asOf)+'" x2="'+X(asOf)+'" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--muted)" stroke-dasharray="2 3"/><text x="'+(X(asOf)-3)+'" y="'+(PT+9)+'" font-size="9" text-anchor="end" fill="var(--muted)">as of '+fmtS(asOf)+'</text>';
+  if(ms&&dayDiff(ms.date,start)>=0&&dayDiff(ms.date,end)<=0){g+='<line x1="'+X(ms.date)+'" x2="'+X(ms.date)+'" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--navy)" stroke-width="1.5"/><text x="'+(X(ms.date)-3)+'" y="'+(PT+20)+'" font-size="9" text-anchor="end" fill="var(--navy)" font-weight="600">'+esc(ms.label)+' '+fmtS(ms.date)+'</text>';}
+  const pl=a=>a.map((v,i)=>X(ser.dates[i]).toFixed(1)+","+Y(v).toFixed(1)).join(" ");
+  if(hc)g+='<polyline points="'+pl(ser.closed)+'" fill="none" stroke="var(--green)" stroke-width="2.2"/>';
+  g+='<polyline points="'+pl(ser.open)+'" fill="none" stroke="var(--red)" stroke-width="2.6"/>';
+  if(fc)g+='<polyline points="'+fc.vals.map((v,i)=>X(addDays(asOf,i)).toFixed(1)+","+Y(v).toFixed(1)).join(" ")+'" fill="none" stroke="#8A94A6" stroke-width="2" stroke-dasharray="6 4"/>';
+  const lastI=ser.open.length-1;
+  g+='<circle cx="'+X(asOf)+'" cy="'+Y(ser.open[lastI])+'" r="3.5" fill="var(--red)"/>';
+  if(hc)g+='<circle cx="'+X(asOf)+'" cy="'+Y(ser.closed[lastI])+'" r="3.5" fill="var(--green)"/>';
+  if(fc)g+='<text x="'+(X(end)-2)+'" y="'+(Y(fc.vals[fc.vals.length-1])-5)+'" font-size="10" text-anchor="end" fill="#5D6B7E" font-weight="600">~'+fc.atTarget+'</text>';
+  const bw=(W-PL-PR_)/Math.max(nDays,1);
+  ser.dates.forEach((d,i)=>{g+='<rect x="'+(X(d)-bw/2)+'" y="'+PT+'" width="'+bw+'" height="'+(H-PB-PT)+'" fill="transparent"><title>'+fmtD(d)+' · Open '+ser.open[i]+(hc?' · Closed (cum.) '+ser.closed[i]:'')+'</title></rect>';});
+  g+='</svg>';
+  $("#trend").innerHTML=g;
+  const last7=list.filter(x=>x._created&&dayDiff(asOf,x._created)<7&&dayDiff(asOf,x._created)>=0).length;
+  const cl7=list.filter(x=>!x.is_open&&dayDiff(asOf,x._closed)<7&&dayDiff(asOf,x._closed)>=0).length;
+  let s='<span style="color:var(--red)">━</span> Open (end of day) &nbsp; '+(hc?'<span style="color:var(--green)">━</span> Closed (cumulative) &nbsp; ':'')+(fc?'<span style="color:#8A94A6">╍</span> Forecast (linear, last '+fc.win+' days)':'')+'<br>';
+  s+='Last 7 days: <b>'+last7+'</b> new'+(hc?', <b>'+cl7+'</b> closed (net '+(last7-cl7>0?"+":"")+(last7-cl7)+')':'')+'. ';
+  if(fc){const sl=fc.slope;s+='Open trend: <b>'+(sl<0?'▼ ':sl>0?'▲ ':'')+Math.abs(sl).toFixed(1)+'/day</b>. ';
+    s+=ms&&dayDiff(ms.date,asOf)>0?'At this pace about <b>'+fc.atTarget+' open</b> at '+esc(ms.label)+' ('+fmtD(ms.date)+')':'About <b>'+fc.atTarget+' open</b> on '+fmtD(fc.target);
+    s+=fc.zero&&(!ms||fc.zero<=fc.target)?'; reaches 0 around <b>'+fmtD(fc.zero)+'</b>.':fc.zero?'; reaches 0 around '+fmtD(fc.zero)+'.':'.';
+    s+=' <span class="muted">Indicative only – a straight-line projection, not a commitment.</span>';}
+  else if(hc)s+='<span class="muted">Forecast needs at least 7 days of data.</span>';
+  $("#trendSum").innerHTML=s;
+}
+
+function renderAttn(open){
+  const ns=S.M.newIds;
+  const l=open.filter(x=>x.priority==="Very High"||x.priority==="High").sort((a,b)=>(PR.indexOf(a.priority)-PR.indexOf(b.priority))||((b.age||0)-(a.age||0)));
+  $("#attn").innerHTML=l.length?l.map(x=>'<div class="it" tabindex="0" data-id="'+esc(x.id)+'"><span class="pill '+pcls(x.priority)+'">'+(x.priority==="Very High"?"VH":"H")+'</span><div class="tt"><div title="'+esc(x.title)+'">'+(ns.has(x.id)?'<b style="color:var(--purple)">NEW</b> ':'')+esc(x.title)+'</div><div class="meta">'+esc(x.id)+' · '+esc(x.workstream)+' · '+esc(x.defect_status)+' · '+(x.responsible?esc(x.responsible):'<span style="color:var(--red)">no responsible</span>')+(x.idle!=null?' · last update '+x.idle+' d ago':'')+'</div></div><div class="age" style="color:'+(x.age>30?"var(--red)":x.age>14?"var(--amber)":"var(--fg)")+'">'+(x.age==null?"–":x.age+"d")+'</div></div>').join(""):'<div class="muted">No open Very High / High defects.</div>';
+  $("#attn").querySelectorAll(".it").forEach(e=>{e.addEventListener("click",()=>openDrawer(e.dataset.id));e.addEventListener("keydown",k=>{if(k.key==="Enter")openDrawer(e.dataset.id);});});
+}
+function hbars(rows,max,fk){return rows.map(r=>'<div class="hbar'+(fk?' clk'+(S.filters[fk]===r[0]?' on':'')+'" role="button" tabindex="0" data-fk="'+fk+'" data-fv="'+esc(r[0])+'" aria-pressed="'+(S.filters[fk]===r[0])+'" title="Click to show only '+esc(r[0])+' defects below (click again to clear)':'')+'"><div class="k" title="'+esc(r[0])+'">'+esc(r[0])+'</div><div class="b">'+r[1].map(s=>s[0]?'<span style="width:'+(s[0]/max*100)+'%;background:'+s[1]+'" title="'+esc(s[2])+': '+s[0]+'"></span>':'').join("")+'</div><div class="v">'+r[1].reduce((a,s)=>a+s[0],0)+'</div></div>').join("");}
+function renderAging(open){
+  const rows=BUCKETS.filter(b=>b!=="Unknown"||open.some(x=>x.agebucket==="Unknown")).map(b=>[b,PR.concat(["Not Set"]).map(p=>[open.filter(x=>x.agebucket===b&&x.priority===p).length,PCOL[p],p])]);
+  const mx=Math.max(1,...rows.map(r=>r[1].reduce((a,s)=>a+s[0],0)));
+  $("#aging").innerHTML=hbars(rows,mx,"agebucket")+prioLegend(open);
+  bindChartFilters("#aging");
+}
+function prioLegend(open){
+  const ps=PR.concat(open.some(x=>x.priority==="Not Set")?["Not Set"]:[]);
+  return '<div class="legend">'+ps.map(p=>'<button type="button" class="pill pbtn '+pcls(p)+(S.filters.priority===p?' on':'')+'" data-fk="priority" data-fv="'+esc(p)+'" aria-pressed="'+(S.filters.priority===p)+'" title="Click to show only '+esc(p)+' defects below (click again to clear)">'+esc(p)+'</button>').join(" ")+'</div>';
+}
+function bindChartFilters(sel){
+  $(sel).querySelectorAll("[data-fk]").forEach(el=>{const f=()=>{const k=el.dataset.fk,v=el.dataset.fv;if(S.filters[k]===v)delete S.filters[k];else S.filters[k]=v;render();if(S.filters[k])$("#det").scrollIntoView({behavior:"smooth",block:"nearest"});};
+    el.addEventListener("click",f);if(el.tagName!=="BUTTON")el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f();}});});
+}
+function renderStatus(open){
+  const st=[...new Set(open.map(x=>x.defect_status||"(blank)"))];
+  const rows=st.map(s=>[s,PR.concat(["Not Set"]).map(p=>[open.filter(x=>(x.defect_status||"(blank)")===s&&x.priority===p).length,PCOL[p],p])]).sort((a,b)=>b[1].reduce((x,s)=>x+s[0],0)-a[1].reduce((x,s)=>x+s[0],0));
+  const mx=Math.max(1,...rows.map(r=>r[1].reduce((a,s)=>a+s[0],0)));
+  const sc=[...new Set(open.map(x=>x.scope||"(blank)"))].sort().slice(0,12).map(s=>esc(s)+": <b>"+open.filter(x=>(x.scope||"(blank)")===s).length+"</b>").join(" · ");
+  $("#statusMix").innerHTML=hbars(rows,mx,"defect_status")+prioLegend(open)+'<div class="legend">Open by CALM Scope: '+sc+'</div>';
+  bindChartFilters("#statusMix");
+}
+function renderChanges(){
+  const M=S.M; let h='';
+  if(!M.closed){$("#changes").innerHTML='<div class="muted">Requires closed defects in the export, or a prior snapshot.</div>';return;}
+  h+='<b style="color:var(--green)">Closed ('+M.closed.length+')</b>';
+  h+=M.closed.length?M.closed.map(x=>'<div><span class="pill '+pcls(x.priority)+'">'+esc(x.priority)+'</span> '+esc(x.id)+' · '+esc(x.workstream)+' – '+esc(String(x.title).slice(0,70))+' <span class="muted">('+esc(x.reason)+')</span></div>').join(""):'<div class="muted">none</div>';
+  h+='<div style="border:0;margin-top:8px"><b style="color:var(--purple)">New ('+M.newIds.size+')</b> – tick “New since prior only” below to list the open ones</div>';
+  if(S.cmp){const pc=S.cmp.priority_changes;h+='<div style="border:0;margin-top:8px"><b>Priority changes vs snapshot ('+pc.length+')</b></div>'+(pc.length?pc.map(x=>'<div>'+esc(x.id)+': '+esc(x.from)+' → <b>'+esc(x.to)+'</b></div>').join(""):'<div class="muted">none</div>');}
+  $("#changes").innerHTML=h;
+}
+function qcSummary(){
+  const all=openDefects(), e=all.filter(x=>x.qc&&x.qc.n_error).length, w=all.filter(x=>x.qc&&!x.qc.n_error&&x.qc.n_warn).length;
+  return '<details class="fold qcbox" id="qcBox"'+(S.qcOpen?" open":"")+'><summary>Defect Quality Check · Category 1–10 · open defects only — <span style="color:var(--red)">✖ '+e+' non-compliant</span> · <span style="color:#B57A00">⚠ '+w+' warning only</span> · '+(all.length-e-w)+' OK'+(S.rule?' · <b>rule filter active</b>':'')+'</summary>'+qcHTML()+'</details>';
+}
+function renderDQ(){
+  const all=openDefects(), fb=S.data.rules.fallback, vd=viewDefects();
+  const blankOpen=S.data.defects.filter(x=>x.view==="BLANK"&&x.is_open).length;
+  const items=[];
+  if(S.view!=="BLANK")items.push(["Scope blank (all views) – needs correction",blankOpen,"__blank",""]);
+  if(S.view==="DM")items.push(["Not mapped to a workstream ("+fb+")",all.filter(x=>x.ws_source==="Not mapped").length,"ws_source","Not mapped"]);
+  items.push(["Priority not set",all.filter(x=>x.priority==="Not Set").length,"priority","Not Set"]);
+  items.push(["No Responsible",all.filter(x=>!x.responsible).length,"responsible","(blank)"]);
+  items.push(["No Team",all.filter(x=>!x.team).length,"team","(blank)"]);
+  const fbClosed=vd.filter(x=>!x.is_open&&x.closed_src!=="Actual Completion Date").length;
+  $("#dqNote").textContent=vlabel()+" view · open defects";
+  const st={};vd.forEach(x=>{const k=x.defect_status||"(blank)";st[k]=st[k]||{n:0,open:x.is_open};st[k].n++;});
+  $("#dq").innerHTML='<div style="display:flex;flex-wrap:wrap;gap:10px">'+items.map(i=>'<button type="button" class="btn2" data-k="'+i[2]+'" data-v="'+esc(i[3])+'" style="border-left:4px solid '+(i[1]?(i[2]==="__blank"?"var(--red)":"var(--amber)"):"var(--green)")+'"><b>'+i[1]+'</b> '+esc(i[0])+'</button>').join("")+'</div>'+
+   qcSummary()+(fbClosed?'<div class="legend" style="color:#8A5A00">⚠ '+fbClosed+' closed defect(s) have no Actual Completion Date – their closed day is taken from Changed On (approximation in the trend).</div>':'')+
+   '<details class="fold"><summary>Which Defect Status values count as closed?</summary><div class="legend">'+Object.keys(st).sort().map(k=>esc(k)+' <b>'+st[k].n+'</b> → '+(st[k].open?'open':'<span style="color:var(--green)">closed</span>')).join(" · ")+'<br>Closed statuses are listed in workstream_rules.json → "closed_statuses". Please check that every closed CALM status is in that list.</div></details>'+
+   (S.view==="DM"?'<details class="fold"><summary>How Workstream is derived (Data Migration)</summary><div class="legend">Order: Title prefix (e.g. MC2_FTP_…, MC2_P0202 = Vendor → PTP) → Tags → Team → Title keyword → '+esc(fb)+'. Open a defect to set a manual override; edit workstream_rules.json for general rules.</div></details>':'');
+  const qb=$("#qcBox"); qb.addEventListener("toggle",()=>{S.qcOpen=qb.open;}); bindQC(qb);
+  $("#dq").querySelectorAll("button[data-k]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.k==="__blank"){switchView("BLANK");return;}S.filters[b.dataset.k]=b.dataset.v;render();$("#det").scrollIntoView({behavior:"smooth",block:"nearest"});}));
+}
+
+
+/* ---------------- Defect Quality Check panel (rules ported from SIT2 Defect Quality Check V3.6) ---------------- */
+const SEVC={E:"var(--red)",W:"var(--amber)",I:"var(--ns)"};
+function qcBadge(x){
+  if(!x.qc)return '<span class="muted">–</span>';
+  const t=x.qc.issues.map(i=>(i.sev==="E"?"✖ ":i.sev==="W"?"⚠ ":"ℹ ")+i.rule+": "+i.msg).join("\n")||"Compliant";
+  return '<span class="qb" title="'+esc(t)+'">'+(x.qc.n_error?'<span class="qe">E'+x.qc.n_error+'</span>':'')+(x.qc.n_warn?'<span class="qw">W'+x.qc.n_warn+'</span>':'')+(!x.qc.n_error&&!x.qc.n_warn?'<span class="qo">OK</span>':'')+'</span>';
+}
+function qcHTML(){
+  const all=openDefects(), n=all.length;
+  const err=all.filter(x=>x.qc&&x.qc.n_error).length, wonly=all.filter(x=>x.qc&&!x.qc.n_error&&x.qc.n_warn).length;
+  const unas=all.filter(x=>!x.responsible).length, over=all.filter(x=>x.qc&&x.qc.issues.some(i=>i.code==="R10_OVERDUE")).length;
+  const avg=n?Math.round(all.reduce((a,x)=>a+(x.age||0),0)/n):0;
+  const card=(v,l,c,k,val)=>'<button type="button" class="qk" data-qk="'+k+'" data-qv="'+esc(val)+'" style="border-top-color:'+c+'"><b>'+v+'</b><span>'+l+'</span></button>';
+  let h='<div class="qks">'+card(n,"Defects checked (open)","var(--blue)","","")+card(err,"✖ Non-compliant (Error)","var(--red)","qcl","Error")+card(wonly,"⚠ Warning only","var(--amber)","qcl","Warning")+
+    card(n?Math.round((n-err)/n*100)+"%":"–","Error-free rate","var(--green)","","")+card(unas,"Unassigned","#C2185B","responsible","(blank)")+card(over,"Overdue (#10)","#F57C00","__rule","R10_OVERDUE")+card(avg+" d","Avg age (open)","var(--cyan)","","")+'</div>';
+  const agg={}; all.forEach(x=>(x.qc?x.qc.issues:[]).forEach(i=>{const a=agg[i.code]=agg[i.code]||{rule:i.rule,msg:i.msg.replace(/ \(.*$/,""),n:0,e:0,w:0};a.n++;if(i.sev==="E")a.e++;else if(i.sev==="W")a.w++;}));
+  const codes=Object.keys(agg).sort((a,b)=>(parseInt(agg[a].rule)-parseInt(agg[b].rule))||(agg[b].n-agg[a].n));
+  h+='<div class="qgrid"><div><div class="qh">Rule findings <small>click to filter the table below</small></div><div class="qchips">'+
+    (codes.length?codes.map(c=>{const a=agg[c],col=a.e?"var(--red)":a.w?"var(--amber)":"var(--ns)";
+      return '<button type="button" class="qchip'+(S.rule===c?" on":"")+'" data-rule="'+c+'"><b>'+esc(a.rule)+'</b> '+esc(a.msg)+' <span class="qn" style="background:'+col+'">'+a.n+'</span></button>';}).join(""):'<span class="muted">No findings – all open defects are compliant.</span>')+
+    (S.rule?'<button type="button" class="qchip" data-rule="">✕ Clear rule filter</button>':'')+'</div>'+
+    '<div class="legend">Severity: <span style="color:var(--red)">■</span> Error · <span style="color:var(--amber)">■</span> Warning · <span style="color:var(--ns)">■</span> Info (hint only, not counted as non-compliant). Only open defects are checked.</div></div>';
+  const ws=wsList().filter(w=>all.some(x=>x.workstream===w));
+  h+='<div><div class="qh">Compliance by Workstream <small><span style="color:var(--red)">■</span> Error <span style="color:var(--amber)">■</span> Warning <span style="color:var(--green)">■</span> OK</small></div>'+
+    ws.map(w=>{const l=all.filter(x=>x.workstream===w),e=l.filter(x=>x.qc&&x.qc.n_error).length,wa=l.filter(x=>x.qc&&!x.qc.n_error&&x.qc.n_warn).length,o=l.length-e-wa;
+      return '<div class="hbar" style="cursor:pointer" data-qws="'+esc(w)+'" title="Click to filter"><div class="k">'+esc(w)+'</div><div class="b">'+(e?'<span style="width:'+e/l.length*100+'%;background:var(--red)"></span>':'')+(wa?'<span style="width:'+wa/l.length*100+'%;background:var(--amber)"></span>':'')+(o?'<span style="width:'+o/l.length*100+'%;background:var(--green)"></span>':'')+'</div><div class="v" style="width:44px">'+o+'/'+l.length+'</div></div>';}).join("")+'</div></div>';
+  const ref=S.data.quality?S.data.quality.reference:[], sv=v=>v==="-"?'<span class="muted">–</span>':'<b style="color:'+(v.startsWith("E")?"var(--red)":v.startsWith("W")?"#B57A00":"var(--ns)")+'">'+({E:"Error",W:"Warning",I:"Info","W/E":"Warn/Error"}[v]||v)+'</b>';
+  h+='<details class="fold"><summary>Rule reference · which rules apply to which view</summary><table class="snap" style="margin-top:6px"><tr><th>Category</th><th>Rule</th><th>SIT2</th><th>Data Migration</th><th>Scope blank</th></tr>'+
+    ref.map(r=>'<tr'+(r[S.view]!==undefined&&S.view!=="SIT2"&&r[S.view]!==r.SIT2?' style="background:var(--selbg)"':'')+'><td>'+esc(r.rule)+'</td><td>'+esc(r.msg)+'</td><td>'+sv(r.SIT2)+'</td><td>'+sv(r.DM)+'</td><td>'+sv(r.BLANK)+'</td></tr>').join("")+
+    '</table><div class="legend">Same rules and parameters as SIT2 Defect Quality Check V3.6 (quality_rules.json). Category 1 (Title SEC_) and 7 (Involved Parties) are not checked. Data Migration exceptions: MOCK1/MOCK2 both valid, Release and Data-team rule not checked, wrong tag format = Warning. Unassigned &gt; '+(S.data.quality?S.data.quality.unassigned_error_after_days:2)+' days = Error.</div></details>';
+  return h;
+}
+function bindQC(box){
+  box.querySelectorAll("[data-rule]").forEach(b=>b.addEventListener("click",()=>{const c=b.dataset.rule;S.rule=(c&&S.rule!==c)?c:null;render();if(S.rule)$("#det").scrollIntoView({behavior:"smooth",block:"nearest"});}));
+  box.querySelectorAll("[data-qk]").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.qk,v=b.dataset.qv;if(!k)return;if(k==="__rule")S.rule=v;else S.filters[k]=v;render();$("#det").scrollIntoView({behavior:"smooth",block:"nearest"});}));
+  box.querySelectorAll("[data-qws]").forEach(b=>b.addEventListener("click",()=>{S.filters.workstream=b.dataset.qws;render();$("#det").scrollIntoView({behavior:"smooth",block:"nearest"});}));
+}
+
+/* ---------------- Similar defects: possible duplicates, possible recurrence, recurring themes ---------------- */
+// Local text similarity (TF-IDF + cosine) on Title (weighted x2) + start of Description. No data leaves the PC.
+const STOP=new Set(("a an and are as at be been but by can could did do does for from has have if in into is it its may not of on or our please pls so "+
+  "should than that the their them then there these this those to too was were when which while will with within without would via per after before "+
+  "mc mc1 mc2 mc3 mock mock1 mock2 mock3 sit sit1 sit2 phase phase2 defect defects issue issues test tested testing see also eg ie etc new open").split(/\s+/));
+const THEME_STOP=new Set(("missing wrong incorrect error errors correct failed fail fails failure data field fields value values not able need needs required "+
+  "check checked found find issue problem update updated set created create report reports file files list v1 v2 load loaded loading item items entries entry "+
+  "one two all some only same different correctly properly").split(/\s+/));
+function tok(t){
+  t=String(t||"").toLowerCase().replace(/\b\d+-\d+\b/g," ").replace(/_/g," ");
+  const out=[]; (t.match(/[a-z][a-z0-9&\/]*|[\u4e00-\u9fff]+/g)||[]).forEach(w=>{
+    if(/^[\u4e00-\u9fff]/.test(w)){if(w.length===1)return;for(let i=0;i<w.length-1;i++)out.push(w.substr(i,2));return;}
+    w=w.replace(/\/+$/,""); if(w.length<2||STOP.has(w))return; out.push(w);});
+  return out;
+}
+function buildSim(){
+  const docs=S.data.defects.map(x=>{const t=tok(x.title);return {x,toks:t.concat(t).concat(tok(String(x.description||"").slice(0,400))),title:t};});
+  const df={}; docs.forEach(d=>new Set(d.toks).forEach(w=>df[w]=(df[w]||0)+1));
+  const N=docs.length, post={};
+  docs.forEach((d,i)=>{const tf={};d.toks.forEach(w=>tf[w]=(tf[w]||0)+1);let nrm=0;const v={};
+    for(const w in tf){if(df[w]>N*0.4)continue;const val=(1+Math.log(tf[w]))*Math.log(1+N/df[w]);v[w]=val;nrm+=val*val;}
+    nrm=Math.sqrt(nrm)||1;for(const w in v){v[w]/=nrm;(post[w]=post[w]||[]).push([i,v[w]]);}d.v=v;});
+  return {docs,post,df};
+}
+function simPairs(thr){
+  if(!S.sim){S.sim=buildSim();S.simP=null;}
+  if(S.simP&&S.simP.thr===thr)return S.simP.P;
+  const {docs,post}=S.sim, dup=[], rec=[];
+  docs.forEach((d,i)=>{ if(!d.x.is_open)return;
+    const acc={}; for(const w in d.v){for(const [j,val] of post[w]){if(j===i)continue;acc[j]=(acc[j]||0)+d.v[w]*val;}}
+    for(const j in acc){const s=acc[j]; if(s<thr)continue; const o=docs[j].x;
+      if(o.is_open){if(+j>i)dup.push([i,+j,s]);} else rec.push([i,+j,s]);}
+  });
+  S.simP={thr,P:{dup,rec}};
+  return {dup,rec};
+}
+function viewTag(v){return '<span class="vt vt-'+v+'">'+esc(vlabel(v))+'</span>';}
+function simRow(x,s){return '<div class="sr"><span class="sid">'+link(x)+'</span>'+viewTag(x.view)+(x.is_open?'':'<span class="vt vt-closed">closed '+esc(x.closed_date||"")+'</span>')+'<span class="stt" title="'+esc(x.title)+'">'+esc(x.title)+'</span><span class="muted sm">'+esc(x.workstream)+' · '+esc(x.defect_status)+' · '+esc(x.responsible||"no responsible")+' · by '+esc(x.created_by||"–")+(s!=null?' · <b>'+Math.round(s*100)+'%</b>':'')+'</span></div>';}
+function renderSim(){
+  const box=$("#simBody"); if(!box||!$("#simBox").open||!S.data)return;
+  const thr=S.simThr, P=simPairs(thr), docs=S.sim.docs;
+  // union-find clusters for open/open pairs
+  const par={}, f=a=>par[a]===undefined||par[a]===a?(par[a]=a):(par[a]=f(par[a]));
+  P.dup.forEach(([a,b])=>{par[f(a)]=f(b);});
+  const groups={}, best={}; P.dup.forEach(([a,b,s])=>{const r=f(a);(groups[r]=groups[r]||new Set()).add(a).add(b);best[r]=Math.max(best[r]||0,s);});
+  const gl=Object.keys(groups).map(r=>({ids:[...groups[r]],s:best[r]})).sort((a,b)=>b.s-a.s||b.ids.length-a.ids.length);
+  const cross=gl.filter(g=>new Set(g.ids.map(i=>docs[i].x.view)).size>1).length;
+  const recBy={}; P.rec.forEach(([a,b,s])=>{(recBy[a]=recBy[a]||[]).push([b,s]);});
+  const rl=Object.keys(recBy).map(a=>({a:+a,m:recBy[a].sort((p,q)=>q[1]-p[1]).slice(0,3)})).sort((p,q)=>q.m[0][1]-p.m[0][1]);
+  let h='<div class="simgrid"><div><div class="qh">Possible duplicates <small>'+gl.length+' group(s) of open defects'+(cross?' · '+cross+' across Data Migration / SIT2':'')+'</small></div><div class="simlist">';
+  h+=gl.length?gl.slice(0,40).map((g,k)=>'<div class="sg"><div class="sgh">Group '+(k+1)+' · '+g.ids.length+' defects · up to '+Math.round(g.s*100)+'% similar <button type="button" class="btn2 sbtn" data-show="'+g.ids.map(i=>docs[i].x.id).join(",")+'">Show in table</button></div>'+g.ids.map(i=>simRow(docs[i].x)).join("")+'</div>').join(""):'<div class="muted">No open defects above the threshold.</div>';
+  h+=(gl.length>40?'<div class="muted">Showing 40 of '+gl.length+' groups – raise the threshold to narrow down.</div>':'')+'</div></div>';
+  h+='<div><div class="qh">Possible recurrence <small>'+rl.length+' open defect(s) similar to a closed one</small></div><div class="simlist">';
+  h+=rl.length?rl.slice(0,40).map(r=>'<div class="sg rec"><div class="sgh">Open <button type="button" class="btn2 sbtn" data-show="'+docs[r.a].x.id+'">Show in table</button></div>'+simRow(docs[r.a].x)+'<div class="sgh" style="margin-top:4px">resembles closed</div>'+r.m.map(([b,s])=>simRow(docs[b].x,s)).join("")+'</div>').join(""):'<div class="muted">No open defect resembles a closed defect above the threshold.</div>';
+  h+='</div></div></div>';
+  // recurring themes for the current view's open defects (title doc-frequency, unigrams + bigrams)
+  const cnt={}; openDefects().forEach(x=>{const t=tok(x.title).filter(w=>!THEME_STOP.has(w)&&!/^\d/.test(w)); const s=new Set(t);
+    for(let i=0;i<t.length-1;i++)if(t[i]!==t[i+1])s.add(t[i]+" "+t[i+1]); s.forEach(w=>cnt[w]=(cnt[w]||0)+1);});
+  let terms=Object.keys(cnt).filter(w=>cnt[w]>=2).sort((a,b)=>cnt[b]-cnt[a]||(b.includes(" ")-a.includes(" ")));
+  terms=terms.filter(w=>{if(w.includes(" "))return true;const big=terms.find(b=>b.includes(" ")&&b.split(" ").includes(w)&&cnt[b]>=cnt[w]*0.9);return !big;}).slice(0,40);
+  const mx=terms.length?cnt[terms[0]]:1, mn=terms.length?cnt[terms[terms.length-1]]:1;
+  const cols=["#0B2D5B","#0079C1","#00A3E0","#6D3FA0","#1E7A36","#B57A00","#B0001E"];
+  const shuffled=terms.slice().sort((a,b)=>(a.charCodeAt(0)*7+a.length)%11-(b.charCodeAt(0)*7+b.length)%11);
+  h+='<div class="qh" style="margin-top:12px">Recurring themes · '+esc(vlabel())+' open defects <small>words / word pairs in titles of ≥2 defects · click to search</small></div>';
+  h+=terms.length?'<div class="cloud">'+shuffled.map(w=>{const r=(cnt[w]-mn)/Math.max(mx-mn,1);return '<button type="button" class="cw" data-term="'+esc(w)+'" title="'+cnt[w]+' open defects" style="font-size:'+(12+r*20).toFixed(0)+'px;color:'+cols[(w.length+cnt[w])%cols.length]+'">'+esc(w)+'</button>';}).join("")+'</div>'+
+    '<div class="legend">Top 10: '+terms.slice(0,10).map(w=>esc(w)+' <b>'+cnt[w]+'</b>').join(" · ")+'</div>':'<div class="muted">Not enough repeated terms.</div>';
+  box.innerHTML=h;
+  box.querySelectorAll("[data-show]").forEach(b=>b.addEventListener("click",()=>showIds(b.dataset.show.split(","))));
+  box.querySelectorAll("[data-term]").forEach(b=>b.addEventListener("click",()=>{S.term=b.dataset.term;renderDetails();$("#det").scrollIntoView({behavior:"smooth",block:"nearest"});}));
+}
+async function showIds(ids){
+  const xs=ids.map(byId).filter(x=>x&&x.is_open);
+  if(!xs.length){toast("These defects are closed – open them in CALM via the ID link.");return;}
+  if(!xs.some(x=>x.view===S.view)) await switchView(xs[0].view);
+  S.idSet=new Set(ids); S.idLabel="Similarity group ("+ids.length+")";
+  const other=xs.filter(x=>x.view!==S.view).length;
+  renderDetails(); $("#det").scrollIntoView({behavior:"smooth",block:"nearest"});
+  if(other)toast(other+" defect(s) of this group are in another view – switch tab to see them.",4000);
+}
+
+/* ---------------- details table ---------------- */
+const COLS=[["id","ID"],["title","Title"],["workstream","Workstream"],["priority","Priority"],["qcl","Quality"],["defect_status","Defect Status"],["scope","Scope"],["team","Team"],["responsible","Responsible"],["created_by","Created by"],["planned_completion","Planned"],["age","Age (d)"],["idle","Idle (d)"],["ws_source","WS source"]];
+const FILTERABLE=["workstream","priority","qcl","defect_status","scope","team","responsible","created_by","ws_source"];
+function val(x,k){const v=x[k];return (v===""||v==null)?"(blank)":v;}
+function gkey(x){return String(S.grp==="agebucket"?x.agebucket:val(x,S.grp));}
+function prioIdx(p){const i=PR.indexOf(p);return i<0?9:i;}
+function filtered(){
+  const q=S.q.toLowerCase(), ns=S.M.newIds;
+  return openDefects().filter(x=>{
+    for(const k in S.filters){if(String(val(x,k))!==S.filters[k])return false;}
+    if(S.onlyNew&&!ns.has(x.id))return false;
+    if(S.aged&&!isAged(x))return false;
+    if(S.rule&&!(x.qc&&x.qc.issues.some(i=>i.code===S.rule)))return false;
+    if(S.idSet&&!S.idSet.has(x.id))return false;
+    if(S.term&&!(" "+tok(x.title).join(" ")+" ").includes(" "+S.term+" "))return false;
+    if(q&&!(x.id+" "+x.title+" "+x.responsible+" "+x.created_by+" "+x.team+" "+x.tags+" "+x.workstream+" "+x.scope).toLowerCase().includes(q))return false;
+    return true;});
+}
+function isExpanded(g){return S.allOpen?!S.expanded.has(g):S.expanded.has(g);}
+function renderDetails(){
+  const ns=S.M.newIds, base=openDefects(); let rows=filtered();
+  const k=S.sort.k, dir=S.sort.d;
+  rows.sort((a,b)=>{let A=a[k],B=b[k];if(k==="priority"){A=prioIdx(A);B=prioIdx(B);}if(k==="qcl"){A=a.qcr;B=b.qcr;}
+    if(A==null||A==="")A=-1;if(B==null||B==="")B=-1;return (A>B?1:A<B?-1:0)*dir||String(a.id).localeCompare(String(b.id));});
+  const allSel=rows.length&&rows.every(x=>S.sel.has(x.id));
+  let h='<thead><tr><th class="cb"><input type="checkbox" id="cbAll" aria-label="Select all visible"'+(allSel?" checked":"")+'></th>'+COLS.map(([c,l])=>{const opts=FILTERABLE.includes(c)?[...new Set(base.map(x=>String(val(x,c))))].sort((a,b)=>c==="priority"?prioIdx(a)-prioIdx(b):a.localeCompare(b)):null;
+    return '<th tabindex="0" data-k="'+c+'">'+l+(S.sort.k===c?(S.sort.d>0?" ▲":" ▼"):"")+(opts?'<span class="flt"><select data-f="'+c+'" aria-label="Filter '+l+'"><option value="">All</option>'+opts.map(o=>'<option'+(S.filters[c]===o?" selected":"")+'>'+esc(o)+'</option>').join("")+'</select></span>':'')+'</th>';}).join("")+'</tr></thead><tbody>';
+  const rowH=x=>'<tr class="row'+(S.sel.has(x.id)?" picked":"")+'" tabindex="0" data-id="'+esc(x.id)+'"><td class="cb"><input type="checkbox" data-cb="'+esc(x.id)+'" aria-label="Select '+esc(x.id)+'"'+(S.sel.has(x.id)?" checked":"")+'></td><td style="white-space:nowrap">'+link(x)+(ns.has(x.id)?' <b style="color:var(--purple);font-size:10px">NEW</b>':'')+'</td><td class="ttl">'+esc(x.title)+'</td><td>'+esc(x.workstream)+'</td><td><span class="pill '+pcls(x.priority)+'">'+esc(x.priority)+'</span></td><td style="white-space:nowrap">'+qcBadge(x)+'</td><td>'+esc(x.defect_status)+'</td><td>'+(x.scope?esc(x.scope):'<span style="color:var(--red)">blank</span>')+'</td><td>'+esc(x.team)+'</td><td>'+(x.responsible?'<button type="button" class="lnk" data-mail="'+esc(x.id)+'" title="Follow-up reminder to Responsible (Created by in Cc)">'+esc(x.responsible)+'</button>':'<span style="color:var(--red)">–</span>')+'</td><td>'+(x.created_by?'<button type="button" class="lnk" data-cmail="'+esc(x.id)+'" title="Ask the creator to correct this defect">'+esc(x.created_by)+'</button>':'–')+'</td><td style="white-space:nowrap">'+esc(x.planned_completion||"–")+'</td><td style="text-align:right;color:'+(x.age>30?"var(--red)":"inherit")+'">'+(x.age==null?"–":x.age)+'</td><td style="text-align:right">'+(x.idle==null?"–":x.idle)+'</td><td class="src-tag">'+esc(x.ws_source)+'</td></tr>';
+  const NC=COLS.length+1;
+  if(S.grp){
+    const groups={}; rows.forEach(x=>{const g=gkey(x);(groups[g]=groups[g]||[]).push(x);});
+    let keys=Object.keys(groups);
+    if(S.grp==="priority")keys.sort((a,b)=>prioIdx(a)-prioIdx(b));
+    else if(S.grp==="agebucket")keys.sort((a,b)=>BUCKETS.indexOf(a)-BUCKETS.indexOf(b));
+    else if(S.grp==="workstream"){const o=wsList();keys.sort((a,b)=>o.indexOf(a)-o.indexOf(b));}
+    else keys.sort((a,b)=>groups[b].length-groups[a].length);
+    keys.forEach(g=>{const l=groups[g], open=isExpanded(g), gs=l.every(x=>S.sel.has(x.id));
+      const pr=PR.map(p=>[p,l.filter(x=>x.priority===p).length]).filter(z=>z[1]).map(z=>z[0]+" "+z[1]).join(" · ");
+      const avg=Math.round(l.reduce((a,x)=>a+(x.age||0),0)/l.length);
+      h+='<tr class="grp'+(S.grp==="priority"?" g-"+g.replace(/\s/g,""):"")+'" data-g="'+esc(g)+'" tabindex="0"><td class="cb"><input type="checkbox" data-gcb="'+esc(g)+'" aria-label="Select group '+esc(g)+'"'+(gs?" checked":"")+'></td><td colspan="'+(NC-1)+'">'+(open?"▾ ":"▸ ")+esc(g)+' <span class="gm">'+l.length+' defects ('+Math.round(l.length/Math.max(rows.length,1)*100)+'%)'+(S.grp!=="priority"&&pr?' · '+pr:'')+' · avg age '+avg+' d · '+l.filter(x=>ns.has(x.id)).length+' new</span></td></tr>';
+      if(open)h+=l.map(rowH).join("");});
+    $("#bCollapse").textContent=keys.length&&keys.every(isExpanded)?"Collapse all groups":"Expand all groups";
+    $("#bCollapse").disabled=false;
+  }else{ h+=rows.map(rowH).join(""); $("#bCollapse").disabled=true; }
+  if(!rows.length) h+='<tr><td colspan="'+NC+'" class="muted" style="text-align:center;padding:18px">No defects match the current filters.</td></tr>';
+  h+='</tbody>';
+  const det=$("#det"); det.innerHTML=h;
+  $("#detCount").textContent=rows.length+" of "+base.length+" open "+vlabel()+" defects";
+  $("#selHint").textContent=S.view==="BLANK"?"Tick rows and Compose: the reminder goes to the creators and asks them to set the Scope.":"Tick rows (or a group header) to combine. Click a Responsible name for a follow-up reminder (Created by in Cc), or a Created by name to ask the creator to correct the defect.";
+  renderChips(); updateSelBar();
+  det.querySelectorAll("th[data-k]").forEach(th=>{const f=e=>{if(e.target.tagName==="SELECT")return;const k=th.dataset.k;S.sort={k:k,d:S.sort.k===k?-S.sort.d:1};renderDetails();};th.addEventListener("click",f);th.addEventListener("keydown",e=>{if(e.key==="Enter")f(e);});});
+  det.querySelectorAll("select[data-f]").forEach(s=>{s.addEventListener("click",e=>e.stopPropagation());s.addEventListener("change",()=>{if(s.value)S.filters[s.dataset.f]=s.value;else delete S.filters[s.dataset.f];render();});});
+  $("#cbAll").addEventListener("change",e=>{rows.forEach(x=>e.target.checked?S.sel.add(x.id):S.sel.delete(x.id));renderDetails();});
+  det.querySelectorAll("input[data-gcb]").forEach(cb=>{cb.addEventListener("click",e=>e.stopPropagation());cb.addEventListener("change",()=>{const g=cb.dataset.gcb;rows.filter(x=>gkey(x)===g).forEach(x=>cb.checked?S.sel.add(x.id):S.sel.delete(x.id));renderDetails();});});
+  det.querySelectorAll("tr.grp").forEach(t=>{const f=()=>{const g=t.dataset.g;S.expanded.has(g)?S.expanded.delete(g):S.expanded.add(g);renderDetails();};t.addEventListener("click",f);t.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target===t)f();});});
+  det.querySelectorAll("input[data-cb]").forEach(cb=>{cb.addEventListener("click",e=>e.stopPropagation());cb.addEventListener("change",()=>{cb.checked?S.sel.add(cb.dataset.cb):S.sel.delete(cb.dataset.cb);cb.closest("tr").classList.toggle("picked",cb.checked);updateSelBar();const a=$("#cbAll");a.checked=rows.length&&rows.every(x=>S.sel.has(x.id));});});
+  det.querySelectorAll("button[data-mail]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();const id=b.dataset.mail;openMail(S.sel.has(id)?[...S.sel]:[id],"responsible");}));
+  det.querySelectorAll("button[data-cmail]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();const id=b.dataset.cmail;openMail(S.sel.has(id)?[...S.sel]:[id],"creator");}));
+  det.querySelectorAll("tr.row").forEach(t=>{t.addEventListener("click",e=>{if(e.target.closest("a,button,input"))return;openDrawer(t.dataset.id);});t.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target===t)openDrawer(t.dataset.id);});});
+}
+function renderChips(){
+  const ch=Object.keys(S.filters).map(k=>'<span class="chip">'+esc(k==="agebucket"?"Age":(COLS.find(c=>c[0]===k)||[k,k])[1])+': <b>'+esc(S.filters[k])+'</b><button type="button" aria-label="Remove filter" data-rm="'+k+'">✕</button></span>');
+  if(S.q)ch.push('<span class="chip">Search: <b>'+esc(S.q)+'</b><button type="button" aria-label="Remove search" data-rm="__q">✕</button></span>');
+  if(S.rule){const r=(S.data.quality.reference.find(z=>z.code===S.rule)||{});ch.push('<span class="chip">Rule: <b>'+esc((r.rule||"")+" "+(r.msg||S.rule))+'</b><button type="button" aria-label="Remove rule filter" data-rm="__rule">✕</button></span>');}
+  if(S.aged)ch.push('<span class="chip">Aged: <b>&gt; '+agedDays()+' days</b><button type="button" aria-label="Remove aged filter" data-rm="__aged">✕</button></span>');
+  if(S.term)ch.push('<span class="chip">Theme: <b>'+esc(S.term)+'</b><button type="button" aria-label="Remove theme" data-rm="__term">✕</button></span>');
+  if(S.idSet)ch.push('<span class="chip">'+esc(S.idLabel)+'<button type="button" aria-label="Remove" data-rm="__ids">✕</button></span>');
+  if(S.onlyNew)ch.push('<span class="chip">New since prior only<button type="button" aria-label="Remove" data-rm="__new">✕</button></span>');
+  if(S.grp)ch.push('<span class="chip" style="background:var(--sky)">Grouped by: <b>'+esc($("#grp").selectedOptions[0].text)+'</b></span>');
+  const sortL=(COLS.find(c=>c[0]===S.sort.k)||["",S.sort.k])[1];
+  ch.push('<span class="chip" style="background:var(--sky)">Sorted: <b>'+esc(sortL)+(S.sort.d>0?" ▲":" ▼")+'</b></span>');
+  $("#chips").innerHTML='<span class="muted">Applied:</span> '+ch.join("");
+  $("#chips").querySelectorAll("[data-rm]").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.rm;if(k==="__q"){S.q="";$("#q").value="";}else if(k==="__rule"){S.rule=null;}else if(k==="__ids"){S.idSet=null;}else if(k==="__term"){S.term=null;}else if(k==="__aged"){S.aged=false;}else if(k==="__new"){S.onlyNew=false;$("#onlyNew").checked=false;}else delete S.filters[k];render();}));
+}
+function updateSelBar(){const n=S.sel.size;$("#selN").textContent=n;$("#bCompose").disabled=!n;$("#bSelClear").disabled=!n;}
+function link(x){return x.url?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener" title="Open in CALM">'+esc(x.id)+'</a>':'<b>'+esc(x.id)+'</b>';}
+
+/* ---------------- reminder email ---------------- */
+function firstName(n){const p=String(n).trim().split(/\s+/);return p[0]||n;}
+const splitR=v=>String(v||"").split(/[;,]/).map(s=>s.trim()).filter(Boolean);
+function uniq(a){const seen=new Set();return a.filter(x=>{const k=x.toLowerCase();if(seen.has(k))return false;seen.add(k);return true;});}
+function openMail(ids,mode){
+  const list=ids.map(byId).filter(Boolean);
+  if(!list.length){toast("Please select at least one defect.");return;}
+  S.mailMode=mode||(S.view==="BLANK"?"creator":"responsible");
+  S.mailIds=list.map(x=>x.id);
+  const cfg=S.data.config, em=cfg.email||{}, cr=S.mailMode==="creator";
+  const resp=uniq(list.map(x=>x.responsible).filter(Boolean)), creators=uniq(list.map(x=>x.created_by).filter(Boolean));
+  const to=cr?creators:resp;
+  const cc=uniq(splitR(em.default_cc).concat(cr?[]:creators)).filter(c=>!to.some(t=>t.toLowerCase()===c.toLowerCase()));
+  $("#mTo").value=to.join("; "); $("#mCc").value=cc.join("; ");
+  const vhh=list.filter(x=>x.priority==="Very High"||x.priority==="High").length, lbl=vlabel();
+  const pre=(cr&&S.view!=="BLANK")?"["+lbl+" Defect Correction]":(vcfg().subject_prefix||("["+lbl+" Defect Reminder]"));
+  $("#mSubj").value=pre+" "+list.length+" defect"+(list.length>1?"s":"")+(vhh?" ("+vhh+" Very High/High)":"")+(cr?(S.view==="BLANK"?" – please set the Scope in CALM":" – please correct in CALM"):" – please update in CALM");
+  const ms=milestone(), dl=ms?dayDiff(ms.date,dOnly(new Date())):0;
+  const msTxt=ms&&dl>0?" "+ms.label+" is on "+fmtD(ms.date)+" (in "+dl+" days), so timely action is important.":"";
+  const pl=list.length>1?"s":"";
+  $("#mIntro").value=cr?(S.view==="BLANK"?"The following defect"+pl+" you created in SAP Cloud ALM "+(list.length>1?"have":"has")+" no Scope, so "+(list.length>1?"they are":"it is")+" not included in the Data Migration or SIT2 status reports.":"Please review and correct the information of the following "+lbl+" defect"+pl+" you created in SAP Cloud ALM.")
+    :"This is a friendly reminder regarding the open "+lbl+" defect"+pl+" below, assigned to you in SAP Cloud ALM."+msTxt;
+  $("#mBy").value=isoD(nextReportDay());
+  $("#mFix").checked=cr;
+  $("#mMsg").textContent="";
+  refreshMailInfo(); renderMailPreview();
+  $("#mMail").classList.add("show"); $("#mTo").focus();
+}
+function personKey(x){return S.mailMode==="creator"?x.created_by:x.responsible;}
+function mailList(){return S.mailIds.map(byId).filter(Boolean).sort((a,b)=>(personKey(a)||"\uffff").localeCompare(personKey(b)||"\uffff")||prioIdx(a.priority)-prioIdx(b.priority)||(b.age||0)-(a.age||0));}
+function refreshMailInfo(){
+  const l=mailList(), cr=S.mailMode==="creator", noP=l.filter(x=>!personKey(x)).length;
+  const ppl=new Set(l.map(personKey).filter(Boolean));
+  const more=openDefects().filter(x=>ppl.has(personKey(x))&&!S.mailIds.includes(x.id)).length;
+  $("#mAddSame").disabled=!more; $("#mAddSame").textContent="＋ Add other open defects of the same "+(cr?"creator":"Responsible")+(more?" ("+more+")":"");
+  $("#mInfo").innerHTML=(cr?'<b>Creator correction</b>':'<b>Follow-up</b> · Created by in Cc')+' · '+l.length+" defect(s) · "+ppl.size+(cr?" creator(s)":" responsible")+(noP?' · <span style="color:var(--red)">'+noP+' without '+(cr?"Created by":"Responsible")+(cr?'':' – the creator in Cc can help, or add a recipient manually')+'</span>':'');
+}
+function mailHTML(){
+  const l=mailList(), by=toD($("#mBy").value), cr=S.mailMode==="creator", blank=S.view==="BLANK";
+  const names=uniq(l.map(personKey).filter(Boolean));
+  const showResp=cr||uniq(l.map(x=>x.responsible).filter(Boolean)).length>1, withCmt=$("#mCmt").checked, withFix=$("#mFix").checked;
+  const bad=(x,f)=>{const is=x.qc?x.qc.issues.filter(i=>i.field===f&&i.sev!=="I"):[];return !withFix||!is.length?"":is.some(i=>i.sev==="E")?"background:#FDE2E6;":"background:#FFF3CD;";};
+  const tds=(x,f)=>'style="padding:4px 8px;border:1px solid #C9D6E3;font-size:12px;vertical-align:top;'+bad(x,f)+'"';
+  const greet=names.length?names.map(firstName).join(", "):"all";
+  const th='style="background:#0B2D5B;color:#fff;padding:5px 8px;border:1px solid #0B2D5B;text-align:left;font-size:12px"';
+  const td='style="padding:4px 8px;border:1px solid #C9D6E3;font-size:12px;vertical-align:top"';
+  const tdn='style="padding:4px 8px;border:1px solid #C9D6E3;font-size:12px;vertical-align:top;white-space:nowrap"';
+  let h='<div style="font-family:Segoe UI,Arial,sans-serif;font-size:13px;color:#1B2433">';
+  h+='<p>Hi '+esc(greet)+',</p><p>'+esc($("#mIntro").value).replace(/\n/g,"<br>")+'</p>';
+  h+='<table style="border-collapse:collapse"><tr><th '+th+'>ID</th><th '+th+'>Title</th><th '+th+'>'+(blank?'Scope':'Workstream')+'</th><th '+th+'>Priority</th><th '+th+'>Defect Status</th>'+(showResp?'<th '+th+'>Responsible</th>':'')+'<th '+th+'>Created by</th><th '+th+'>Planned completion</th><th '+th+'>Age (d)</th><th '+th+'>Last update (d)</th>'+(withCmt?'<th '+th+'>Latest comment</th>':'')+(withFix?'<th '+th+'>Required fixes</th>':'')+'</tr>';
+  l.forEach(x=>{
+    h+='<tr><td '+tdn+'>'+(x.url?'<a href="'+esc(x.url)+'">'+esc(x.id)+'</a>':esc(x.id))+'</td><td '+td+'>'+esc(x.title)+'</td><td '+tds(x,"scope")+'>'+(blank?'<b style="color:#B0001E">blank</b>':esc(x.workstream))+'</td><td '+tds(x,"priority")+'><b style="color:'+PHEX[x.priority]+'">'+esc(x.priority)+'</b></td><td '+td+'>'+esc(x.defect_status)+'</td>'+(showResp?'<td '+tds(x,"responsible")+'>'+esc(x.responsible||"–")+'</td>':'')+'<td '+td+'>'+esc(x.created_by||"–")+'</td><td '+td+'>'+esc(x.planned_completion||"not set")+'</td><td '+td+' align="right">'+(x.age==null?"–":x.age)+'</td><td '+td+' align="right">'+(x.idle==null?"–":x.idle)+'</td>'+(withCmt?'<td '+td+'>'+esc((x.last_comment||"").replace(/\s+Created at:.*$/s,"").slice(0,220))+'</td>':'')+(withFix?'<td '+td+'>'+(x.qc&&x.qc.issues.filter(i=>i.sev!=="I").length?x.qc.issues.filter(i=>i.sev!=="I").map(i=>'<div style="color:'+(i.sev==="E"?"#B0001E":"#8A5A00")+'">'+(i.sev==="E"?"✖ ":"⚠ ")+esc(i.rule.replace(/^\d+\.\s*/,""))+': '+esc(i.msg)+'</div>').join(""):'<span style="color:#1E7A36">OK</span>')+'</td>':'')+'</tr>';});
+  h+='</table>';
+  const dmS=(S.data.config.dm_scopes||["MOCK1","MOCK2"]).join(" / ");
+  if($("#mAsk").checked){
+    h+='<p style="margin-bottom:4px">Could you please'+(by?' by <b>'+fmtD(by)+'</b>':'')+':</p><ol style="margin-top:0">';
+    if(cr&&blank) h+='<li>Set the <b>Scope</b> in CALM: <b>'+esc(dmS)+'</b> for Data Migration defects, or the <b>workstream</b> (e.g. OTC, PTP, FTP) for SIT2 defects.</li><li>Check that Priority, Team and Responsible are filled in.</li>';
+    else if(cr&&withFix) h+='<li>Correct the fields listed under <b>Required fixes</b> in CALM (red = Error, amber = Warning).</li>';
+    else if(cr) h+='<li>Correct the inaccurate defect information in CALM (e.g. title, Scope, priority, classification, team or responsible).</li><li>Add a short comment on what was corrected.</li>';
+    else h+='<li>Update the <b>Defect Status</b> in CALM to reflect the current progress.</li><li>Confirm or set a realistic <b>Planned Completion</b> date.</li><li>Add a short <b>comment</b> on the next step, or any blocker / dependency where support is needed.</li>';
+    h+='</ol>';
+  }else if(by){h+='<p>Please update the defect'+(l.length>1?'s':'')+' in CALM by <b>'+fmtD(by)+'</b>.</p>';}
+  h+=cr?'<p>Accurate defect data keeps the status reports correct. Thank you for your support.</p>':'<p>If a defect has been resolved or is no longer valid, please update it in CALM so the status report stays accurate. Thank you for your support.</p>';
+  h+='<p>Best regards,<br>'+esc((S.data.config.email||{}).sender_name||"PMO")+'</p></div>';
+  return h;
+}
+function mailText(){const d=document.createElement("div");d.innerHTML=mailHTML().replace(/<\/(p|tr|li)>/g,"</$1>\n").replace(/<\/t[dh]>/g," | ");return d.textContent.replace(/\n{3,}/g,"\n\n").trim();}
+function renderMailPreview(){$("#mPrev").innerHTML=mailHTML();}
+["mIntro","mBy","mAsk","mCmt","mFix"].forEach(i=>{$("#"+i).addEventListener("input",renderMailPreview);$("#"+i).addEventListener("change",renderMailPreview);});
+$("#mAddSame").addEventListener("click",()=>{const ppl=new Set(mailList().map(personKey).filter(Boolean));openDefects().forEach(x=>{if(ppl.has(personKey(x))&&!S.mailIds.includes(x.id))S.mailIds.push(x.id);});refreshMailInfo();renderMailPreview();
+  $("#mSubj").value=$("#mSubj").value.replace(/\]\s*\d+ defects?/,"] "+S.mailIds.length+" defect"+(S.mailIds.length>1?"s":""));});
+$("#mDraft").addEventListener("click",async()=>{
+  const to=splitR($("#mTo").value);
+  if(!to.length){$("#mMsg").innerHTML='<span style="color:var(--red)">Please enter at least one recipient in To.</span>';return;}
+  $("#mDraft").disabled=true; $("#mMsg").textContent="Creating Outlook draft… (Outlook may take a few seconds)";
+  try{const r=await api("/api/draft",{to:to,cc:splitR($("#mCc").value),subject:$("#mSubj").value,html:mailHTML()});
+    if(r.ok){const un=r.unresolved&&r.unresolved.length?r.unresolved:null;
+      $("#mMsg").textContent=""; $("#mDraft").disabled=false; $("#mMail").classList.remove("show");
+      toast(un?"✔ Outlook draft created – not sent. ⚠ Not resolved in address book: "+un.join(", ")+" – please check the names in the draft.":"✔ Outlook draft created in Drafts – not sent. Please review and send it yourself.",un?9000:4000);
+      return;}
+    else $("#mMsg").innerHTML='<span style="color:var(--red)">'+esc(r.message||"Failed")+'</span>';
+  }catch(e){$("#mMsg").innerHTML='<span style="color:var(--red)">Server not reachable.</span>';}
+  $("#mDraft").disabled=false;
+});
+$("#mCopy").addEventListener("click",()=>copyHTML(mailHTML(),mailText(),"Email content copied – paste into a new Outlook email"));
+$("#mMailto").addEventListener("click",()=>{
+  let body=mailText(); if(body.length>1500) body=body.slice(0,1500)+"\n…(shortened – use 'Copy email content' for the full table)";
+  location.href="mailto:"+encodeURIComponent($("#mTo").value)+"?cc="+encodeURIComponent($("#mCc").value)+"&subject="+encodeURIComponent($("#mSubj").value)+"&body="+encodeURIComponent(body);
+});
+$("#bCompose").addEventListener("click",()=>openMail([...S.sel]));
+$("#bSelClear").addEventListener("click",()=>{S.sel.clear();renderDetails();});
+
+/* ---------------- drawer ---------------- */
+function openDrawer(id){
+  const x=byId(id); if(!x)return;
+  $("#dwId").innerHTML=link(x)+' <button type="button" class="btn2" id="dwCopy" style="padding:2px 8px">Copy ID</button>';
+  $("#dwTitle").textContent=x.title;
+  const kv=[["View",vlabel(x.view)],["Workstream",x.workstream+" ("+x.ws_source+")"],["Scope",x.scope||"(blank)"],["Priority",x.priority+(x.priority_raw!==undefined?" – CALM value empty":"")],["Defect Status",x.defect_status],["Status",x.status],["Team",x.team||"–"],["Responsible",x.responsible||"–"],["Involved",x.involved||"–"],["Tags",x.tags||"–"],["Created",x.created_on+" by "+x.created_by+" ("+(x.age==null?"–":x.age+" d")+")"],["Last changed",x.changed_on+" by "+x.changed_by],["Planned completion",x.planned_completion||"–"],["Closed",x.is_open?"–":(x.closed_date||"–")+" ("+x.closed_src+")"],["Classification",x.classification||"–"]];
+  $("#dwKv").innerHTML=kv.map(k=>'<div>'+esc(k[0])+'</div><div>'+esc(k[1])+'</div>').join("");
+  $("#dwQc").innerHTML=!x.qc?'<span class="muted">Closed – not checked.</span>':(x.qc.issues.length?x.qc.issues.map(i=>'<div><b style="color:'+SEVC[i.sev]+'">'+({E:"Error",W:"Warning",I:"Info"})[i.sev]+'</b> · '+esc(i.rule)+': '+esc(i.msg)+'</div>').join(""):'<span style="color:var(--green)">✔ Compliant</span>');
+  $("#dwDesc").textContent=x.description||"–"; $("#dwCmt").textContent=x.last_comment||"–";
+  $("#dwWsBox").style.display=x.view==="DM"?"":"none";
+  $("#dwWs").innerHTML='<option value="">(automatic rule)</option>'+(x.view==="DM"?wsList():[]).map(w=>'<option'+(x.ws_source==="Manual override"&&x.workstream===w?" selected":"")+'>'+esc(w)+'</option>').join("");
+  $("#dwWsSave").dataset.id=x.id; $("#dwMail").dataset.id=x.id;
+  $("#dwCopy").addEventListener("click",()=>{copyHTML(esc(x.id),x.id,"Copied "+x.id);});
+  $("#drawer").classList.add("show");
+}
+$("#dwClose").addEventListener("click",()=>$("#drawer").classList.remove("show"));
+$("#dwMail").addEventListener("click",()=>{const id=$("#dwMail").dataset.id;$("#drawer").classList.remove("show");openMail(S.sel.has(id)?[...S.sel]:[id]);});
+$("#dwWsSave").addEventListener("click",async()=>{const r=await api("/api/override",{id:$("#dwWsSave").dataset.id,workstream:$("#dwWs").value});if(r.ok){toast("Workstream updated");$("#drawer").classList.remove("show");load(true);}else toast(r.message||"Failed");});
+
+/* ---------------- settings ---------------- */
+function openSettings(){
+  const c=(S.data&&S.data.config)||S.cfg||{}, em=c.email||{}, v=c.views||{};
+  $("#inPath").value=c.excel_path||""; $("#inScopes").value=(c.dm_scopes||["MOCK1","MOCK2"]).join(", ");
+  $("#inDmL").value=(v.DM||{}).milestone_label||"Dress Rehearsal"; $("#inDmD").value=(v.DM||{}).milestone_date||"";
+  $("#inSiL").value=(v.SIT2||{}).milestone_label||"SIT2 Exit"; $("#inSiD").value=(v.SIT2||{}).milestone_date||"";
+  $("#inDmA").value=(v.DM||{}).aging_days||7; $("#inSiA").value=(v.SIT2||{}).aging_days||7;
+  $("#inCc").value=em.default_cc||""; $("#inSig").value=em.sender_name||""; $("#inView").value=c.default_view||"DM";
+  const wd=c.report_weekdays||[1,4];
+  $("#inDays").innerHTML=DAYS.slice(0,5).map((d,i)=>'<label style="font-weight:400"><input type="checkbox" value="'+i+'"'+(wd.includes(i)?" checked":"")+'> '+d+'</label>').join("");
+  $("#setMsg").textContent=""; $("#mSettings").classList.add("show"); $("#inPath").focus();
+}
+$("#bSave").addEventListener("click",async()=>{
+  const p=$("#inPath").value.trim().replace(/^["']|["']$/g,"");
+  if(!p){$("#setMsg").innerHTML='<span style="color:var(--red)">Please enter the Excel path.</span>';return;}
+  const scopes=splitR($("#inScopes").value);
+  if(!scopes.length){$("#setMsg").innerHTML='<span style="color:var(--red)">Please enter at least one Data Migration Scope (e.g. MOCK1, MOCK2).</span>';return;}
+  const aD=+$("#inDmA").value, aS=+$("#inSiA").value, okA=n=>Number.isInteger(n)&&n>=1&&n<=365;
+  if(!okA(aD)||!okA(aS)){$("#setMsg").innerHTML='<span style="color:var(--red)">Aged threshold must be a whole number of days between 1 and 365.</span>';return;}
+  const days=[...$("#inDays").querySelectorAll("input:checked")].map(i=>+i.value);
+  $("#setMsg").textContent="Validating…";
+  try{const r=await api("/api/config",{excel_path:p,dm_scopes:scopes,report_weekdays:days.length?days:[1,4],default_view:$("#inView").value,
+      views:{DM:{milestone_label:$("#inDmL").value.trim()||"Dress Rehearsal",milestone_date:$("#inDmD").value,aging_days:aD},SIT2:{milestone_label:$("#inSiL").value.trim()||"SIT2 Exit",milestone_date:$("#inSiD").value,aging_days:aS}},
+      email:{default_cc:$("#inCc").value.trim(),sender_name:$("#inSig").value.trim()||"PMO"}});
+    if(!r.ok){$("#setMsg").innerHTML='<span style="color:var(--red)">'+esc(r.message)+'</span>';return;}
+    S.cfg=r.config; $("#mSettings").classList.remove("show"); toast("Settings saved"); load(true);
+  }catch(e){$("#setMsg").innerHTML='<span style="color:var(--red)">Server not reachable.</span>';}
+});
+
+/* ---------------- snapshots ---------------- */
+function renderSnaps(){
+  const cur=S.data?S.data.source.snapshot_id:null;
+  $("#snapTbl").innerHTML='<tr><th>#</th><th>Data as of (Excel modified)</th><th>Imported</th><th>File</th><th>Open ('+esc(vlabel())+')</th><th>Official</th><th></th></tr>'+S.snaps.slice().reverse().map(s=>'<tr><td>'+s.id+(s.id===cur?' <b>(current)</b>':'')+(S.prior&&s.id===S.prior.sid?' <i>(prior)</i>':'')+'</td><td>'+esc(s.as_of)+'</td><td>'+esc(s.imported_at)+'</td><td>'+esc(s.file_name)+'</td><td>'+snapOpen(s)+'</td><td><label><input type="checkbox" data-off="'+s.id+'"'+(s.is_official?" checked":"")+'> ★</label></td><td>'+(s.id!==cur?'<button type="button" class="btn2 danger" data-del="'+s.id+'">Delete</button>':'')+'</td></tr>').join("");
+  $("#snapTbl").querySelectorAll("[data-off]").forEach(i=>i.addEventListener("change",async()=>{await api("/api/snapshot/official",{id:+i.dataset.off,official:i.checked});await refreshSnaps();}));
+  $("#snapTbl").querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Delete snapshot #"+b.dataset.del+"? This cannot be undone."))return;await api("/api/snapshot/delete",{id:+b.dataset.del});await refreshSnaps();}));
+}
+async function refreshSnaps(){const sn=await api("/api/snapshots");S.snaps=sn.snapshots||[];await refreshPrior();render();renderSnaps();}
+$("#bSnaps").addEventListener("click",()=>{if(!S.data)return;renderSnaps();$("#mSnaps").classList.add("show");});
+$("#selBase").addEventListener("change",async e=>{S.baseSel=e.target.value;await refreshPrior();render();});
+$("#selRange").addEventListener("change",e=>{S.range=+e.target.value;renderTrend();});
+
+/* ---------------- report copy & CSV ---------------- */
+function reportHTML(){
+  const open=openDefects(), all=viewDefects(), asOf=asOfD(), ms=milestone(), M=S.M;
+  const th='style="background:#1F5C8B;color:#fff;font-weight:bold;padding:3px 10px;border:1px solid #1F5C8B;text-align:right"';
+  const td=(v,i,b)=>'<td style="padding:2px 10px;border:1px solid #9BBBD4;text-align:'+(i?"left;font-weight:bold":"right")+';'+(b?'background:#C5E3F3;':'')+'">'+v+'</td>';
+  let h='<div style="font-family:Arial,sans-serif;font-size:12px"><div>OPEN '+esc(vlabel().toUpperCase())+' DEFECTS AS OF '+fmtD(asOf)+'</div>'+(S.view!=="BLANK"?'<div>DAYS TO '+esc((vcfg().milestone_label||"MILESTONE").toUpperCase())+': '+(ms?Math.max(dayDiff(ms.date,asOf),0):"TBD")+'</div>':'')+'<div>DATE OF PRIOR REPORT: '+fmtD(S.prior.date)+'</div><br>';
+  h+='<table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:12px"><tr><th '+th.replace("right","left")+'>WORKSTREAM</th><th '+th+'>VERY HIGH</th><th '+th+'>HIGH</th><th '+th+'>MEDIUM</th><th '+th+'>LOW</th><th '+th+'>TOTAL</th><th '+th+'>CLOSED SINCE LAST REPORT</th><th '+th+'>NEW SINCE LAST REPORT</th></tr>';
+  const T=[0,0,0,0,0,0,0];
+  wsList().forEach((ws,i)=>{const la=all.filter(x=>x.workstream===ws); if(!la.length)return; const l=open.filter(x=>x.workstream===ws), m=metrics(la);
+    const v=PR.map(p=>l.filter(x=>x.priority===p).length), tot=l.length, cl=m.closed?m.closed.length:0, nw=m.newIds.size;
+    [v[0],v[1],v[2],v[3],tot,cl,nw].forEach((n,j)=>T[j]+=n);
+    h+='<tr>'+td(esc(ws.toUpperCase()),1,i%2===0)+v.map(n=>td(n||"",0,i%2===0)).join("")+td(tot,0,i%2===0)+td(M.closed?(cl||""):"",0,i%2===0)+td(nw||"",0,i%2===0)+'</tr>';});
+  h+='<tr>'+td("TOTAL",1)+T.slice(0,4).map(n=>td(n)).join("")+td(T[4])+td(M.closed?T[5]:"N/A")+td(T[6])+'</tr></table>';
+  if(open.some(x=>x.priority==="Not Set"))h+='<div style="color:#B0001E">Note: '+open.filter(x=>x.priority==="Not Set").length+' open defect(s) have no Priority in CALM and are included in TOTAL only.</div>';
+  const blank=S.data.defects.filter(x=>x.view==="BLANK"&&x.is_open).length;
+  if(blank&&S.view!=="BLANK")h+='<div style="color:#B0001E">Note: '+blank+' open defect(s) with blank Scope are not included – correction requested.</div>';
+  return h+'</div>';
+}
+function copyHTML(html,text,msg){
+  const fallback=()=>{const d=document.createElement("div");d.contentEditable="true";d.innerHTML=html;d.style.position="fixed";d.style.left="-9999px";document.body.appendChild(d);const r=document.createRange();r.selectNodeContents(d);const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand("copy");s.removeAllRanges();d.remove();toast(msg);};
+  try{ if(navigator.clipboard&&window.ClipboardItem){navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([html],{type:"text/html"}),"text/plain":new Blob([text],{type:"text/plain"})})]).then(()=>toast(msg),fallback);} else fallback(); }
+  catch(e){fallback();}
+}
+$("#bCopy").addEventListener("click",()=>{if(!S.data)return;const h=reportHTML();const d=document.createElement("div");d.innerHTML=h;copyHTML(h,d.textContent,"Report table copied – paste into Outlook / PowerPoint");});
+$("#bCsv").addEventListener("click",()=>{
+  if(!S.data)return; const ns=S.M.newIds, rows=filtered();
+  const hd=["View","ID","CALM Link","Title","Workstream","WS source","Scope","Priority","Defect Status","Status","Team","Responsible","Created by","Planned Completion","Age (d)","Idle (d)","Created On","Changed On","New since prior"];
+  const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+  const csv=[hd.join(",")].concat(rows.map(x=>[vlabel(x.view),x.id,x.url,x.title,x.workstream,x.ws_source,x.scope,x.priority,x.defect_status,x.status,x.team,x.responsible,x.created_by,x.planned_completion,x.age,x.idle,x.created_on,x.changed_on,ns.has(x.id)?"Y":""].map(q).join(","))).join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download=S.view+"_Defects_"+S.data.source.as_of.slice(0,10)+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+
+/* ---------------- toolbar ---------------- */
+$("#q").addEventListener("input",e=>{S.q=e.target.value.trim();renderDetails();});
+$("#grp").addEventListener("change",e=>{S.grp=e.target.value;S.expanded.clear();S.allOpen=false;renderDetails();});
+$("#onlyNew").addEventListener("change",e=>{S.onlyNew=e.target.checked;renderDetails();});
+$("#bCollapse").addEventListener("click",()=>{if(!S.data||!S.grp)return;const allOpen=$("#bCollapse").textContent.startsWith("Collapse");S.allOpen=!allOpen;S.expanded.clear();renderDetails();});
+$("#bClear").addEventListener("click",()=>{S.sort={k:"age",d:-1};applyViewDefaults();render();});
+$("#bRefresh").addEventListener("click",()=>{load(true);toast("Refreshing from Excel…");});
+$("#bSettings").addEventListener("click",openSettings);
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>$("#"+b.dataset.close).classList.remove("show")));
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){document.querySelectorAll(".modal-bg.show").forEach(m=>m.classList.remove("show"));$("#drawer").classList.remove("show");}});
+$("#simBox").addEventListener("toggle",()=>{if($("#simBox").open)renderSim();});
+$("#simThr").addEventListener("input",e=>{S.simThr=+e.target.value/100;$("#simThrV").textContent=e.target.value+"%";});
+$("#simThr").addEventListener("change",()=>renderSim());
+window.addEventListener("hashchange",()=>{const v=readHashView();if(v&&S.data)switchView(v);});
+
+/* ---------------- auto refresh when Excel changes ---------------- */
+async function poll(){
+  if(document.querySelector(".modal-bg.show"))return;
+  try{const s=await api("/api/status");
+    if(S.lastMtime!==null&&(s.mtime!==S.lastMtime||s.rules_mtime!==S.lastRules)){await load(false);toast("Excel changed – dashboard refreshed");}
+    S.lastMtime=s.mtime;S.lastRules=s.rules_mtime;
+  }catch(e){}
+}
+(async()=>{try{const c=await api("/api/config");S.cfg=c.config;}catch(e){} await load(false); await poll(); setInterval(poll,10000);})();
+})();
+</script>
+</body>
+</html>

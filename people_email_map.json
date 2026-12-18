@@ -1,0 +1,4 @@
+{
+  "_comment": "Optional. CALM Responsible name -> email. Names not listed are resolved by Outlook from the address book (GAL). Same format as SIT2 Defect Quality Check - you can copy that file here.",
+  "_example_Firstname Lastname": "firstname.lastname@ppg.com"
+}

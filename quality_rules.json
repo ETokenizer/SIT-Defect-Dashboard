@@ -1,0 +1,26 @@
+{
+  "_readme": "Defect Quality Check rules (Category 1-10), ported from SIT2 Defect Quality Check V3.6. Parameters below use the same keys and values as Defect_Governance_Config.json, so both tools give the same result. Only OPEN defects are checked (closed = workstream_rules.json -> closed_statuses). 'views' lists the per-view exceptions agreed for Data Migration.",
+  "target_release": "SIT2",
+  "release_check_created_from": "2026-12-06",
+  "release_exempt_scopes": ["MOCK1", "MOCK2"],
+  "valid_scopes": ["A&R", "DATA", "EHS-PLM", "EPRO", "FTP", "GEMES", "ITS", "MDR-MDM", "OTC", "PTP", "RTR", "Security&Controls", "STM", "WM", "MOCK1", "MOCK2"],
+  "mock_scope": "MOCK2",
+  "mock_title_markers": ["MC1_", "MC2_", "MOCK1", "MOCK2", "MOCK 2"],
+  "security_team": "PHASE2_RTR - Security & Controls",
+  "security_markers_in_team": ["Security & Controls", "Security&Controls"],
+  "security_markers_in_subclass": ["Authorization", "Security Issue"],
+  "data_team_prefix": "PHASE2_Data - ",
+  "data_markers_in_workstream": ["Data Management"],
+  "pre_close_statuses": ["Retest Required"],
+  "unassigned_error_after_days": 2,
+  "stale_after_days": 7,
+  "views": {
+    "DM": {
+      "_note": "Data Migration: MOCK1 and MOCK2 are both valid (A); Data-team rule not checked (B); wrong tag format = Warning (C); Release not checked (exempt in V3.6).",
+      "skip": ["R2_SCOPE_INVALID", "R2_SCOPE_MOCK", "R4_REL_BLANK", "R4_REL_NOT_SIT2", "R5_TEAM_DATA"],
+      "severity": {"R8_TAG_FORMAT": "W"}
+    },
+    "SIT2": {"skip": [], "severity": {}},
+    "BLANK": {"skip": [], "severity": {}}
+  }
+}
